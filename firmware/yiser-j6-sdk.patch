@@ -1,0 +1,460 @@
+diff --git a/apps/hid/board/bd19/Makefile b/apps/hid/board/bd19/Makefile
+index ebd4e04..b1f1273 100644
+--- a/apps/hid/board/bd19/Makefile
++++ b/apps/hid/board/bd19/Makefile
+@@ -258,6 +258,7 @@ c_SRC_FILES := \
+ 	../../../../apps/hid/board/bd19/board_ac6321a_mouse.c \
+ 	../../../../apps/hid/board/bd19/board_ac6321a_stand_keyboard.c \
+ 	../../../../apps/hid/board/bd19/board_ac6323a_demo.c \
++	../../../../apps/hid/board/bd19/board_ac6323a_j6.c \
+ 	../../../../apps/hid/board/bd19/board_ac6328a_keyfob.c \
+ 	../../../../apps/hid/board/bd19/board_ac6328b_demo.c \
+ 	../../../../apps/hid/board/bd19/board_ac6329b_demo.c \
+@@ -278,6 +279,7 @@ c_SRC_FILES := \
+ 	../../../../apps/hid/examples/gamebox/key_mapping.c \
+ 	../../../../apps/hid/examples/idle/app_idle.c \
+ 	../../../../apps/hid/examples/keyboard/app_keyboard.c \
++	../../../../apps/hid/examples/keyboard/j6_cfw.c \
+ 	../../../../apps/hid/examples/keyfob/app_keyfob.c \
+ 	../../../../apps/hid/examples/keypage/app_keypage.c \
+ 	../../../../apps/hid/examples/mouse_dual/app_mouse_dual.c \
+diff --git a/apps/hid/board/bd19/board_config.h b/apps/hid/board/bd19/board_config.h
+index add205d..035ff4e 100644
+--- a/apps/hid/board/bd19/board_config.h
++++ b/apps/hid/board/bd19/board_config.h
+@@ -14,7 +14,8 @@
+  *  µ¥┐τ║ºΘàìτ╜«ΘÇëµï⌐
+  */
+ 
+-#define CONFIG_BOARD_AC632N_DEMO
++// #define CONFIG_BOARD_AC632N_DEMO
++#define CONFIG_BOARD_AC6323A_J6          // Yiser-J6 ring remote (custom)
+ // #define CONFIG_BOARD_AC6321A_DEMO
+ // #define CONFIG_BOARD_AC6321A_STAND_KEYBOARD//AC6321A+AD15Θö«τ¢ÿΘí╣τ¢«,download.batΘ£ÇΦªüΣ┐«µö╣µ╖╗σèáµëôσîàex_mcu.bin
+ // #define CONFIG_BOARD_AC6321A_MOUSE
+@@ -31,6 +32,7 @@
+ #include "board_ac6321a_stand_keyboard_cfg.h"
+ #include "board_ac6321a_mouse_cfg.h"
+ #include "board_ac6323a_demo_cfg.h"
++#include "board_ac6323a_j6_cfg.h"
+ #include "board_ac6328a_keyfob_cfg.h"
+ #include "board_ac6328b_demo_cfg.h"
+ #include "board_ac6329b_demo_cfg.h"
+diff --git a/apps/hid/examples/keyboard/app_keyboard.c b/apps/hid/examples/keyboard/app_keyboard.c
+index 9359003..861985e 100644
+--- a/apps/hid/examples/keyboard/app_keyboard.c
++++ b/apps/hid/examples/keyboard/app_keyboard.c
+@@ -53,7 +53,11 @@ extern void midi_paly_test(u32 key);
+ #endif/*TCFG_AUDIO_ENABLE*/
+ 
+ //µ╡ïΦ»òµ»ÅΣ╕¬intervalΣ╕èΦíîσÅæΣ╕Çσîàµò░µì«
++#ifdef CONFIG_BOARD_AC6323A_J6
++#define  HID_TEST_KEEP_SEND_EN        0//J6: no test traffic
++#else
+ #define  HID_TEST_KEEP_SEND_EN        1//just for test keep data
++#endif
+ 
+ #define trace_run_debug_val(x)   //log_info("\n## %s: %d,  0x%04x ##\n",__FUNCTION__,__LINE__,x)
+ 
+@@ -104,6 +108,55 @@ static u16 g_auto_shutdown_timer = 0;
+ static void hidkey_app_select_btmode(u8 mode);
+ void hidkey_power_event_to_user(u8 event);
+ //----------------------------------
++#ifdef CONFIG_BOARD_AC6323A_J6
++// J6: a plain boot-style keyboard, report id 1: [modifiers][reserved][6 key codes].
++// No LED output report, so the host never writes anything back.
++static const u8 hidkey_report_map[] = {
++    0x05, 0x01,        // Usage Page (Generic Desktop)
++    0x09, 0x06,        // Usage (Keyboard)
++    0xA1, 0x01,        // Collection (Application)
++    0x85, 0x01,        //   Report ID (1)
++    0x05, 0x07,        //   Usage Page (Keyboard/Keypad)
++    0x19, 0xE0,        //   Usage Minimum (Left Control)
++    0x29, 0xE7,        //   Usage Maximum (Right GUI)
++    0x15, 0x00,        //   Logical Minimum (0)
++    0x25, 0x01,        //   Logical Maximum (1)
++    0x75, 0x01,        //   Report Size (1)
++    0x95, 0x08,        //   Report Count (8)
++    0x81, 0x02,        //   Input (Data,Var,Abs)        modifiers
++    0x95, 0x01,        //   Report Count (1)
++    0x75, 0x08,        //   Report Size (8)
++    0x81, 0x01,        //   Input (Const)               reserved
++    0x95, 0x06,        //   Report Count (6)
++    0x75, 0x08,        //   Report Size (8)
++    0x15, 0x00,        //   Logical Minimum (0)
++    0x25, 0x65,        //   Logical Maximum (101)
++    0x05, 0x07,        //   Usage Page (Keyboard/Keypad)
++    0x19, 0x00,        //   Usage Minimum (0)
++    0x29, 0x65,        //   Usage Maximum (101)
++    0x81, 0x00,        //   Input (Data,Array,Abs)      key codes
++    0xC0,              // End Collection
++};
++
++// HID keyboard usages
++#define J6_KEY_RIGHT    0x4F
++#define J6_KEY_LEFT     0x50
++#define J6_KEY_DOWN     0x51
++#define J6_KEY_UP       0x52
++#define J6_KEY_ENTER    0x28
++#define J6_KEY_SPACE    0x2C
++
++// key value (from the board's iokey table) -> HID usage. 6 = power button (no key).
++static const u8 j6_key_usage[7] = {
++    J6_KEY_UP,      // 0
++    J6_KEY_DOWN,    // 1
++    J6_KEY_LEFT,    // 2
++    J6_KEY_RIGHT,   // 3
++    J6_KEY_ENTER,   // 4  centre
++    J6_KEY_SPACE,   // 5  button 2
++    0,              // 6  button 1 = power only
++};
++#else
+ static const u8 hidkey_report_map[] = {
+     0x05, 0x0C,        // Usage Page (Consumer)
+     0x09, 0x01,        // Usage (Consumer Control)
+@@ -125,6 +178,7 @@ static const u8 hidkey_report_map[] = {
+     0xC0,              // End Collection
+     // 35 bytes
+ };
++#endif /* CONFIG_BOARD_AC6323A_J6 */
+ 
+ // consumer key
+ #define CONSUMER_VOLUME_INC             0x0001
+@@ -282,6 +336,13 @@ void hidkey_test_keep_send_init(void)
+  *  \note
+  */
+ /*************************************************************************************************/
++#ifdef CONFIG_BOARD_AC6323A_J6
++#include "j6_cfw.h"
++static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
++{
++    j6_cfw_handle_key(key_type, key_value);
++}
++#else
+ static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
+ {
+     u16 key_msg = 0;
+@@ -421,6 +482,7 @@ static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
+ #endif
+     }
+ }
++#endif /* CONFIG_BOARD_AC6323A_J6 */
+ 
+ /*************************************************************************************************/
+ /*!
+@@ -595,6 +657,9 @@ static void hidkey_app_start()
+ 
+     /* µîëΘö«µ╢êµü»Σ╜┐Φâ╜ */
+     sys_key_event_enable();
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_cfw_init();
++#endif
+ #if TCFG_SOFTOFF_WAKEUP_KEY_DRIVER_ENABLE
+     set_key_wakeup_send_flag(1);
+ #endif
+diff --git a/apps/hid/include/app_config.h b/apps/hid/include/app_config.h
+index 3ec537c..a8eff3c 100644
+--- a/apps/hid/include/app_config.h
++++ b/apps/hid/include/app_config.h
+@@ -6,6 +6,7 @@
+  */
+ 
+ 
++#define CONFIG_RELEASE_ENABLE
+ #ifdef CONFIG_RELEASE_ENABLE
+ #define LIB_DEBUG    0
+ #else
+@@ -13,7 +14,7 @@
+ #endif
+ #define CONFIG_DEBUG_LIB(x)         (x & LIB_DEBUG)
+ 
+-#define CONFIG_DEBUG_ENABLE
++// #define CONFIG_DEBUG_ENABLE
+ 
+ //app case ΘÇëµï⌐,σÅ¬ΘÇë1,ΦªüΘàìτ╜«σ»╣σ║öτÜäboard_config.h
+ #define CONFIG_APP_KEYBOARD                 1//hidµîëΘö« ,default case
+diff --git a/apps/hid/include/app_power_manage.h b/apps/hid/include/app_power_manage.h
+index d245994..a2566b8 100644
+--- a/apps/hid/include/app_power_manage.h
++++ b/apps/hid/include/app_power_manage.h
+@@ -4,9 +4,15 @@
+ #include "typedef.h"
+ #include "system/event.h"
+ 
++#ifdef CONFIG_BOARD_AC6323A_J6
++#define LOW_POWER_SHUTDOWN      300  // J6 LiPo: 3.0 V (units of 10 mV)
++#define LOW_POWER_OFF_VAL       300
++#define LOW_POWER_WARN_VAL      320
++#else
+ #define LOW_POWER_SHUTDOWN      220  //Σ╜Äτö╡τ¢┤µÄÑσà│µ£║τö╡σÄï-µïöσç║Σ╕ìσ╝Çµ£║-σ╝Çτ¢ûΣ╕ìσ╝Çµ£║
+ #define LOW_POWER_OFF_VAL   	220  //Σ╜Äτö╡σà│µ£║τö╡σÄï
+ #define LOW_POWER_WARN_VAL   	240  //Σ╜Äτö╡µÅÉΘåÆτö╡σÄï
++#endif
+ #define LOW_POWER_WARN_TIME   	(60 * 1000)  //Σ╜Äτö╡µÅÉΘåÆµù╢Θù┤
+ 
+ #define DEVICE_EVENT_FROM_POWER		(('P' << 24) | ('O' << 16) | ('W' << 8) | '\0')
+diff --git a/apps/hid/include/user_cfg_id.h b/apps/hid/include/user_cfg_id.h
+index a7cd1e4..404a2da 100644
+--- a/apps/hid/include/user_cfg_id.h
++++ b/apps/hid/include/user_cfg_id.h
+@@ -46,5 +46,6 @@
+ #define     CFG_AAP_MODE_BLE_ADDR            45
+ #define     CFG_AAP_MODE_24G_ADDR            46
+ #define     CFG_COORDINATE_ADDR              47
++#define     CFG_J6_CFW_CONFIG                48
+ 
+ #endif /* #ifndef _USER_CFG_ID_H_ */
+diff --git a/apps/hid/modules/bt/ble_hogp.c b/apps/hid/modules/bt/ble_hogp.c
+index cc3e83e..9604469 100644
+--- a/apps/hid/modules/bt/ble_hogp.c
++++ b/apps/hid/modules/bt/ble_hogp.c
+@@ -91,6 +91,18 @@ int ble_hid_timer_handle = 0;
+ static uint8_t hogp_connection_update_enable = 1;
+ 
+ //Φ┐₧µÄÑσÅéµò░Φí¿,µîëΘí║σ║ÅΣ╝ÿσàêΦ»╖µ▒é,Σ╕╗µ£║µÄÑσÅùΣ║åσ░▒Σ╕¡µ¡ó
++#ifdef CONFIG_BOARD_AC6323A_J6
++// J6 reader-optimized: 30-50 ms interval, slave latency 35 (~1.05-1.75 s idle wakeup), 6 s timeout
++static const struct conn_update_param_t Peripheral_Preferred_Connection_Parameters[] = {
++    {24, 40, 35, 600},
++    {16, 32, 20, 600},
++    {12, 24, 15, 600},
++};
++static u8 j6_cfg_adv_open = 0;
++extern void j6_on_ble_connected(void);
++extern void j6_on_ble_disconnected(void);
++extern void j6_on_hid_ready(void);
++#else
+ static const struct conn_update_param_t Peripheral_Preferred_Connection_Parameters[] = {
+     {6, 9,  100, 600}, //android
+     /* {7, 7,  20, 300}, //mosue */
+@@ -98,6 +110,7 @@ static const struct conn_update_param_t Peripheral_Preferred_Connection_Paramete
+     {12, 12, 30, 600}, //ios
+     {6,  12, 30, 600},// ios fast
+ };
++#endif
+ //σà▒σÅ»τö¿τÜäσÅéµò░τ╗äµò░
+ #define CONN_PARAM_TABLE_CNT      (sizeof(Peripheral_Preferred_Connection_Parameters)/sizeof(struct conn_update_param_t))
+ 
+@@ -430,6 +443,11 @@ static void __hogp_resume_all_ccc_enable(u8 update_request)
+     if (update_request) {
+         __hogp_send_connetion_update_deal(hogp_con_handle);
+     }
++#ifdef CONFIG_BOARD_AC6323A_J6
++    if (!j6_cfg_adv_open) {
++        j6_on_hid_ready();
++    }
++#endif
+ }
+ 
+ /*************************************************************************************************/
+@@ -507,11 +525,23 @@ static int hogp_event_packet_handler(int event, u8 *packet, u16 size, u8 *ext_pa
+         if (little_endian_read_16(ext_param, 14 + 2)) {
+             ble_op_latency_skip(hogp_con_handle, LATENCY_SKIP_INTERVAL_KEEP); //
+         }
++#ifdef CONFIG_BOARD_AC6323A_J6
++        j6_on_ble_connected();
++#endif
+         break;
+ 
+     case GATT_COMM_EVENT_DISCONNECT_COMPLETE:
+         log_info("disconnect_handle:%04x,reason= %02x\n", little_endian_read_16(packet, 0), packet[2]);
+         hogp_con_handle = 0;
++#ifdef CONFIG_BOARD_AC6323A_J6
++        j6_on_ble_disconnected();
++        if (j6_cfg_adv_open) {
++            hogp_pair_info.direct_adv_cnt = 0;
++            hogp_adv_config_set();
++            ble_gatt_server_adv_enable(1);
++            break;
++        }
++#endif
+         if (8 == packet[2] && hogp_pair_info.pair_flag) {
+             //Φ╢àµù╢µû¡σ╝Ç,µ£ëΘàìσ»╣σÅæσ«ÜσÉæσ╣┐µÆ¡
+             hogp_pair_info.direct_adv_cnt = REPEAT_DIRECT_ADV_COUNT;
+@@ -521,6 +551,12 @@ static int hogp_event_packet_handler(int event, u8 *packet, u16 size, u8 *ext_pa
+ 
+     case GATT_COMM_EVENT_ENCRYPTION_CHANGE:
+         log_info("ENCRYPTION_CHANGE:handle=%04x,state=%d,process =%02x", little_endian_read_16(packet, 0), packet[2], packet[3]);
++#ifdef CONFIG_BOARD_AC6323A_J6
++        if (j6_cfg_adv_open) {
++            __ble_state_to_user(BLE_PRIV_PAIR_ENCRYPTION_CHANGE, first_pair_flag);
++            break; // Never overwrite stored Kindle bond while in PC Config/OTA mode
++        }
++#endif
+         if (packet[3] == LINK_ENCRYPTION_RECONNECT) {
+             log_info("reconnect...\n");
+             if ((!hogp_pair_info.pair_flag) || memcmp(cur_peer_addr_info, hogp_pair_info.peer_address_info, 7)) {
+@@ -910,6 +946,11 @@ static int hogp_att_write_callback(hci_con_handle_t connection_handle, uint16_t
+         }
+ #endif
+         ble_gatt_server_characteristic_ccc_set(hogp_con_handle, handle, buffer[0]);
++#ifdef CONFIG_BOARD_AC6323A_J6
++        if (handle == ATT_CHARACTERISTIC_2a4d_01_CLIENT_CONFIGURATION_HANDLE && buffer[0] && !j6_cfg_adv_open) {
++            j6_on_hid_ready();
++        }
++#endif
+         break;
+ 
+ #if RCSP_BTMATE_EN
+@@ -1103,7 +1144,11 @@ static void hogp_adv_config_set(void)
+     hogp_server_adv_config.adv_auto_do = 1;
+     hogp_server_adv_config.adv_channel = le_adv_channel_sel;
+ 
++#ifdef CONFIG_BOARD_AC6323A_J6
++    if (!j6_cfg_adv_open && PAIR_RECONNECT_ADV_EN && hogp_pair_info.pair_flag && hogp_pair_info.direct_adv_cnt) {
++#else
+     if (PAIR_RECONNECT_ADV_EN && hogp_pair_info.pair_flag && hogp_pair_info.direct_adv_cnt) {
++#endif
+         hogp_server_adv_config.adv_type = pair_reconnect_adv_type;
+         memcpy(hogp_server_adv_config.direct_address_info, hogp_pair_info.peer_address_info, 7);
+         if (pair_reconnect_adv_type != ADV_DIRECT_IND) {
+@@ -1337,7 +1382,9 @@ void bt_ble_init(void)
+     }
+ #endif // TCFG_SYS_LVD_EN
+ 
+-#if DOUBLE_BT_SAME_NAME
++#if defined(CONFIG_BOARD_AC6323A_J6)
++    ble_comm_set_config_name(bt_get_local_name(), 0);
++#elif DOUBLE_BT_SAME_NAME
+     ble_comm_set_config_name(bt_get_local_name(), 0);
+ #else
+     ble_comm_set_config_name(bt_get_local_name(), 1);
+@@ -1843,6 +1890,61 @@ void ble_server_send_test_key_num(u8 key_num)
+     }
+ }
+ 
++#ifdef CONFIG_BOARD_AC6323A_J6
++void j6_ble_enter_config_mode(u8 enable)
++{
++    if (enable) {
++        j6_cfg_adv_open = 1;
++        if (hogp_adv_timeout_number) {
++            sys_timeout_del(hogp_adv_timeout_number);
++            hogp_adv_timeout_number = 0;
++        }
++        hogp_pair_info.direct_adv_cnt = 0;
++        if (hogp_con_handle) {
++            ble_comm_disconnect(hogp_con_handle);
++        } else {
++            ble_gatt_server_adv_enable(0);
++            hogp_adv_config_set();
++            ble_gatt_server_adv_enable(1);
++        }
++    } else {
++        j6_cfg_adv_open = 0;
++        hogp_pair_info.direct_adv_cnt = hogp_pair_info.pair_flag ? REPEAT_DIRECT_ADV_COUNT : 0;
++        if (hogp_con_handle) {
++            ble_comm_disconnect(hogp_con_handle);
++        } else {
++            ble_gatt_server_adv_enable(0);
++            hogp_adv_config_set();
++            ble_gatt_server_adv_enable(1);
++        }
++    }
++}
++
++u8 j6_ble_is_config_mode(void)
++{
++    return j6_cfg_adv_open;
++}
++
++u8 j6_ble_is_bonded(void)
++{
++    return hogp_pair_info.pair_flag ? 1 : 0;
++}
++
++void j6_ble_set_ota_fast_mode(u8 enable)
++{
++    if (hogp_con_handle) {
++        ble_op_latency_skip(hogp_con_handle, enable ? 0xffff : 0);
++    }
++}
++
++void j6_ble_clear_bond(void)
++{
++    memset(&hogp_pair_info, 0, sizeof(struct pair_info_t));
++    __hogp_conn_pair_vm_do(&hogp_pair_info, 1);
++    ble_list_clear_all();
++}
++#endif
++
+ void call_hogp_adv_config_set()
+ {
+     return hogp_adv_config_set();
+diff --git a/apps/hid/modules/power/app_charge.c b/apps/hid/modules/power/app_charge.c
+index 75eb7f0..9d1d9c7 100644
+--- a/apps/hid/modules/power/app_charge.c
++++ b/apps/hid/modules/power/app_charge.c
+@@ -21,6 +21,10 @@
+ 
+ #if TCFG_CHARGE_ENABLE
+ 
++#ifdef CONFIG_BOARD_AC6323A_J6
++extern void j6_on_charge_state(u8 charging);
++#endif
++
+ #if TCFG_HANDSHAKE_ENABLE
+ static void handshake_complete(void)
+ {
+@@ -35,6 +39,9 @@ void charge_start_deal(void)
+ {
+     log_info("%s\n", __func__);
+     power_set_mode(PWR_LDO15);
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_on_charge_state(1);
++#endif
+ }
+ 
+ void ldo5v_keep_deal(void)
+@@ -49,16 +56,25 @@ void charge_full_deal(void)
+ {
+     log_info("%s\n", __func__);
+     charge_close();
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_on_charge_state(0);
++#endif
+ }
+ 
+ void charge_close_deal(void)
+ {
+     log_info("%s\n", __FUNCTION__);
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_on_charge_state(0);
++#endif
+ }
+ 
+ void charge_ldo5v_in_deal(void)
+ {
+     log_info("%s\n", __FUNCTION__);
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_on_charge_state(1);
++#endif
+ #if TCFG_HANDSHAKE_ENABLE
+     handshake_app_start(2, handshake_complete);
+ #else
+@@ -69,6 +85,9 @@ void charge_ldo5v_in_deal(void)
+ void charge_ldo5v_off_deal(void)
+ {
+     log_info("%s\n", __FUNCTION__);
++#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_on_charge_state(0);
++#endif
+ #if TCFG_HANDSHAKE_ENABLE
+     handshake_app_stop();
+ #endif
+diff --git a/apps/hid/modules/user_cfg.c b/apps/hid/modules/user_cfg.c
+index 5e905be..e43da89 100644
+--- a/apps/hid/modules/user_cfg.c
++++ b/apps/hid/modules/user_cfg.c
+@@ -210,6 +210,11 @@ void cfg_file_parse(u8 idx)
+         memcpy(bt_cfg.edr_name, tmp, ret);
+     }
+     /* g_printf("bt name config:%s\n", bt_cfg.edr_name); */
++#ifdef CONFIG_BOARD_AC6323A_J6
++    // J6: custom CFW Bluetooth name
++    memset(bt_cfg.edr_name, 0x00, LOCAL_NAME_LEN);
++    memcpy(bt_cfg.edr_name, "KandleClack", sizeof("KandleClack"));
++#endif
+     log_info("bt name config:%s\n", bt_cfg.edr_name);
+ 
+ 

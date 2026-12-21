@@ -1,0 +1,27 @@
+# Secrets & board-specific files (NEVER commit)
+chipkey.local.txt
+*.local.txt
+*.local.*
+stock_flash_dump*.bin
+flash_*.bin
+
+# Build outputs & binaries
+out/
+*.bin
+*.ufw
+*.elf
+*.map
+*.o
+
+# Python & editor artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local helper script
+publish.bat
