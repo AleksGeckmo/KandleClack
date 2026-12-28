@@ -319,13 +319,14 @@ void j6_clear_boot_wake_key(void)
 static void j6_sample_boot_wake_key(void)
 {
 	static const u8 btn_ports[6] = {
-		TCFG_IOKEY_K0_PORT, // 0: Up    (PB7)
-		TCFG_IOKEY_K1_PORT, // 1: Down  (PA7)
-		TCFG_IOKEY_K2_PORT, // 2: Left  (PA8)
-		TCFG_IOKEY_K3_PORT, // 3: Right (PA0)
+		TCFG_IOKEY_K0_PORT, // 0: Down  (PB7)
+		TCFG_IOKEY_K1_PORT, // 1: Up    (PA7)
+		TCFG_IOKEY_K2_PORT, // 2: Right (PA8)
+		TCFG_IOKEY_K3_PORT, // 3: Left  (PA0)
 		TCFG_IOKEY_K4_PORT, // 4: Center(PA1)
-		TCFG_IOKEY_K5_PORT, // 5: Btn 2 (PA2)
+		TCFG_IOKEY_K6_PORT, // 6: Btn 2 (PA9)
 	};
+	static const u8 btn_ids[6] = { 0, 1, 2, 3, 4, 6 };
 	for (u8 i = 0; i < 6; i++) {
 		gpio_set_pull_up(btn_ports[i], 1);
 		gpio_set_pull_down(btn_ports[i], 0);
@@ -335,7 +336,7 @@ static void j6_sample_boot_wake_key(void)
 	for (volatile int d = 0; d < 2000; d++);
 	for (u8 i = 0; i < 6; i++) {
 		if (gpio_read(btn_ports[i]) == 0) {
-			j6_boot_wake_key = i;
+			j6_boot_wake_key = btn_ids[i];
 			break;
 		}
 	}
@@ -387,8 +388,11 @@ static void port_protect(u16 *port_group, u32 port_num)
 }
 
 void usb1_iomode(u32 enable);
+extern u8 j6_led_is_blue_on(void);
+extern u8 j6_led_is_red_on(void);
+extern void j6_leds_force_off(void);
 /*进软关机之前默认将IO口都设置成高阻状态，需要保留原来状态的请修改该函数*/
-static void close_gpio(void)
+static void close_gpio(u8 is_softoff)
 {
     u16 port_group[] = {
         [PORTA_GROUP] = 0x1ff,
@@ -419,6 +423,15 @@ static void close_gpio(void)
     /* port_protect(port_group, IO_PORTA_01); */
     /* port_protect(port_group, IO_PORTA_02); */
 #endif /* TCFG_RTC_ALARM_ENABLE */
+
+    if (!is_softoff) {
+        if (j6_led_is_blue_on()) {
+            port_protect(port_group, IO_PORTB_05);
+        }
+        if (j6_led_is_red_on()) {
+            port_protect(port_group, IO_PORTB_06);
+        }
+    }
 
     //< close gpio
     gpio_dir(GPIOA, 0, 9, port_group[PORTA_GROUP], GPIO_OR);
@@ -595,7 +608,8 @@ void board_set_soft_poweroff(void)
 	power_wakeup_index_disable(2);
 #endif
 
-	close_gpio();
+	j6_leds_force_off();
+	close_gpio(1);
 }
 
 #define     APP_IO_DEBUG_0(i,x)       //{JL_PORT##i->DIR &= ~BIT(x), JL_PORT##i->OUT &= ~BIT(x);}
@@ -616,7 +630,7 @@ void sleep_enter_callback(u8  step)
 		APP_IO_DEBUG_1(A, 5);
 		/*dac_power_off();*/
 	} else {
-		close_gpio();
+		close_gpio(0);
 	}
 }
 

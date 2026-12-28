@@ -23,5 +23,11 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Studio runtime & user-specific data
+studio/macros/
+studio/profiles/
+*.pid
+*.bak
+
 # Local helper script
 publish.bat

@@ -1,0 +1,2580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Yiser-J6 Studio // KandleClack</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #161a23;
+    --surface-2: #1c212e;
+    --surface-hover: #222838;
+    --border: #272e3f;
+    --border-bright: #3b82f6;
+    --text: #e8ecf4;
+    --muted: #8b95aa;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-glow: rgba(59, 130, 246, 0.22);
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    --code-bg: #1e2433;
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --bad: #ef4444;
+    --bad-soft: rgba(239, 68, 68, 0.14);
+    --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", ui-monospace, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  code, .mono { font-family: var(--mono); }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    color: #93c5fd;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Header */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6366f1, #3b82f6);
+    color: #ffffff;
+    display: grid; place-items: center;
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 2px 10px var(--accent-glow);
+  }
+  .sys-tag {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .top-right {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+
+  /* Pills & Badges */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+  }
+  .pill.ok { border-color: rgba(34, 197, 94, 0.4); color: #86efac; background: var(--ok-soft); }
+  .pill.ok .dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .pill.warn { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; background: var(--warn-soft); }
+  .pill.warn .dot { background: var(--warn); }
+  .pill.bad { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; background: var(--bad-soft); }
+  .pill.bad .dot { background: var(--bad); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #93c5fd;
+    background: var(--accent-soft);
+    white-space: nowrap;
+  }
+  .badge-warn { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; background: var(--warn-soft); }
+  .badge-bad { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; background: var(--bad-soft); }
+  .badge-muted { border-color: var(--border); color: var(--muted); background: var(--surface-2); }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: #3d4862;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #2563eb;
+    border-color: #2563eb;
+  }
+  .btn-danger { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; background: var(--bad-soft); }
+  .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); border-color: var(--bad); }
+  .btn-ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: var(--ok-soft); }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+  .btn-xs { padding: 3px 8px; font-size: 10.5px; border-radius: 6px; }
+
+  /* Body layout */
+  .shell { display: flex; flex: 1; min-height: 0; }
+
+  /* Sidebar */
+  aside.sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-block { padding: 14px; border-bottom: 1px solid var(--border); }
+  .side-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dev-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 170px; overflow-y: auto;
+    margin: 8px 0;
+  }
+  .dev-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .dev-item:hover { border-color: #3d4862; background: var(--surface-hover); }
+  .dev-item.connected { border-color: var(--accent); background: var(--accent-soft); }
+  .dev-name {
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .dev-meta { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .nav-list {
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.12s;
+  }
+  .nav-btn:hover { color: var(--text); background: var(--surface-2); }
+  .nav-btn.active {
+    color: #ffffff;
+    background: var(--accent-soft);
+    border-color: rgba(59, 130, 246, 0.35);
+  }
+  .nav-btn .idx { font-family: var(--mono); opacity: 0.6; font-size: 10.5px; }
+
+  .side-footer {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dirty-bar {
+    display: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    background: var(--warn-soft);
+    padding: 5px 8px;
+    border-radius: 7px;
+    text-align: center;
+  }
+  .dirty-bar.show { display: block; }
+
+  /* Main content */
+  main.content {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 20px 24px 48px;
+  }
+  .tab { display: none; flex-direction: column; gap: 16px; max-width: 1080px; }
+  .tab.active { display: flex; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .card-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .card-body { padding: 16px 18px; }
+
+  /* Forms */
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 7px 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.12s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+  }
+  input:disabled, select:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="range"] { accent-color: var(--accent); width: 100%; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .field .hint { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+  .sub-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+  }
+  .sub-box-active {
+    border-color: rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.06);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 960px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .buttons-layout { grid-template-columns: 1fr !important; }
+  }
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  .toggle-row .t-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .toggle-row .t-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; cursor: pointer;
+    background: #2b3347; border-radius: 999px; transition: 0.14s;
+  }
+  .slider::before {
+    content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px;
+    background: #cbd5e1; border-radius: 50%; transition: 0.14s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(18px); background: #ffffff; }
+
+  /* Chips */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: 0.1s;
+    text-align: center;
+  }
+  .chip:hover { border-color: #3d4862; color: var(--text); }
+  .chip.on {
+    border-color: var(--accent);
+    color: #93c5fd;
+    background: var(--accent-soft);
+  }
+  .chip.disabled { opacity: 0.4; pointer-events: none; }
+
+  /* Segmented Control */
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface-2);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: var(--accent); color: #ffffff; }
+
+  /* Buttons Layout */
+  .buttons-layout {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .pcb-wrap {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  #board-svg .pad { cursor: pointer; }
+  #board-svg .pad:hover circle { stroke: #60a5fa; stroke-width: 2.4; }
+  #board-svg .pad.selected circle {
+    fill: #2563eb;
+    stroke: #93c5fd;
+    stroke-width: 2.8;
+  }
+  #board-svg .pad.selected text { fill: #ffffff; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--surface-2); }
+  tr.row-sel td { background: var(--accent-soft); }
+
+  /* Combo Flow Cards */
+  .combo-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .combo-card.open { border-color: var(--accent); }
+  .combo-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .combo-summary:hover { background: var(--surface-hover); }
+  .combo-flow {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .flow-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .flow-chip.hold { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; background: var(--warn-soft); }
+  .flow-chip.out { border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; background: var(--accent-soft); }
+  .flow-arrow { color: var(--muted); font-weight: 700; }
+  .combo-editor {
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* Legend Grid */
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 11px 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-grid b { color: var(--text); }
+
+  /* Live Dot */
+  .live-dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .live-dot.high {
+    background: var(--ok); border-color: var(--ok); box-shadow: 0 0 8px var(--ok);
+  }
+
+  /* Dropzone & Progress */
+  .dropzone {
+    border: 1.5px dashed #3d4862;
+    background: var(--surface-2);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .progress-track {
+    height: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #3b82f6, #22c55e);
+    transition: width 0.15s;
+  }
+
+  /* Hex & Log */
+  .terminal-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #cbd5e1;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* Banner & Toast */
+  .banner-warn {
+    padding: 10px 14px;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    background: var(--warn-soft);
+    color: #fcd34d;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .toast {
+    position: fixed;
+    right: 20px; bottom: 20px;
+    padding: 10px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border-radius: 9px;
+    z-index: 9998;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.bad { border-color: var(--bad); color: #fca5a5; }
+
+  /* Flag explanation cards */
+  .flag-card {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  .flag-card .fc-name { font-size: 12px; font-weight: 700; color: var(--text); }
+  .flag-card .fc-bit { font-family: var(--mono); font-size: 10px; color: #93c5fd; margin-left: 6px; }
+  .flag-card .fc-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">J6</div>
+      <div>
+        <h1>Yiser-J6 Studio</h1>
+        <div class="sys-tag">KandleClack configurator &amp; USB / BLE updater</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="pill-fw">FW: —</span>
+      <span class="pill" id="pill-bat">Battery: —</span>
+      <span class="pill" id="pill-conn"><span class="dot"></span><span id="conn-txt">Disconnected</span></span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="side-block">
+        <div class="side-label">
+          <span>Remote Connection</span>
+          <button class="btn btn-xs btn-primary" id="btn-scan" onclick="doScan()">Scan</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);">Plug in via USB, or 3× click <b>K5 Power</b> for BLE setup.</div>
+        <div class="dev-list" id="device-list">
+          <div style="font-size:11px;color:var(--muted);padding:4px 2px;">Click Scan to find your remote.</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" style="flex:1;" id="btn-refresh" onclick="doRefresh()" disabled>Refresh</button>
+          <button class="btn btn-sm btn-danger" style="flex:1;" id="btn-disc" onclick="doDisconnect()" disabled>Disconnect</button>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="buttons" onclick="switchTab('buttons')"><span class="idx">01</span> Buttons</button>
+        <button class="nav-btn" data-tab="combos" onclick="switchTab('combos')"><span class="idx">02</span> Combos &amp; Modifiers</button>
+        <button class="nav-btn" data-tab="power" onclick="switchTab('power')"><span class="idx">03</span> Power &amp; Speed</button>
+        <button class="nav-btn" data-tab="device" onclick="switchTab('device')"><span class="idx">04</span> Device &amp; Firmware</button>
+        <button class="nav-btn" data-tab="advanced" onclick="switchTab('advanced')"><span class="idx">05</span> Hardware &amp; Debug</button>
+        <button class="nav-btn" data-tab="macros" onclick="switchTab('macros')"><span class="idx">06</span> Macros (AHK)</button>
+      </nav>
+
+      <div class="side-footer">
+        <div class="dirty-bar" id="dirty-bar">● Unsaved changes</div>
+        <button class="btn btn-primary" id="btn-save-global" onclick="doSaveCfg()" disabled>Save to Remote</button>
+        <button class="btn btn-sm" id="btn-reset-global" onclick="doResetCfg()" disabled>Reset to Defaults</button>
+        <div class="mono" style="font-size:10px;color:var(--muted);text-align:center;" id="lbl-wake-key">Last wake: —</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+
+      <!-- TAB 1: BUTTONS -->
+      <section class="tab active" id="tab-buttons">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Button Map</h2>
+              <p class="card-sub">Click any button on the board below. All 4 press types are visible directly — no hidden submenus.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="seg" id="layer-switcher">
+                <button class="active" id="btn-layer-0" onclick="selectLayer(0)">Layer 1</button>
+                <button id="btn-layer-1" onclick="selectLayer(1)">Layer 2</button>
+              </div>
+              <button class="btn btn-sm" onclick="applyPreset('kindle')">Kindle</button>
+              <button class="btn btn-sm" onclick="applyPreset('audio')">Audio</button>
+              <button class="btn btn-sm" onclick="applyPreset('arrows')">Arrows</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="banner-warn" id="layer-hint" style="display:none;margin-bottom:12px;">
+              Editing <b>Layer 2</b> — bind any button or combo to <b>Remote Action → Switch Layer 1 / 2</b> to toggle layers.
+            </div>
+            <div class="buttons-layout">
+              <div class="pcb-wrap">
+                <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.08em;">USB-C PORT ▲ TOP</div>
+                <svg id="board-svg" viewBox="0 0 220 310" width="212" height="298">
+                  <rect x="20" y="10" width="180" height="290" rx="34" fill="#181d28" stroke="#334155" stroke-width="2"/>
+                  <rect x="86" y="4" width="48" height="10" rx="3" fill="#0f1117" stroke="#475569" stroke-width="1.5"/>
+                  <!-- LEDs -->
+                  <circle cx="96" cy="36" r="4" fill="#3b82f6" opacity="0.9"/>
+                  <circle cx="124" cy="36" r="4" fill="#ef4444" opacity="0.9"/>
+                  <text x="110" y="51" text-anchor="middle" fill="#64748b" font-size="7.5" font-weight="600">Blue / Red LEDs</text>
+                  <!-- D-pad (USB-C UP verified on hardware) -->
+                  <g class="pad" data-idx="1" onclick="selectBtn(1)">
+                    <circle cx="110" cy="86" r="24" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="110" y="82" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K1 Up</text>
+                    <text x="110" y="95" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-1">Up</text>
+                  </g>
+                  <g class="pad" data-idx="3" onclick="selectBtn(3)">
+                    <circle cx="56" cy="140" r="24" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="56" y="136" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K3 Left</text>
+                    <text x="56" y="149" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-3">Left</text>
+                  </g>
+                  <g class="pad" data-idx="4" onclick="selectBtn(4)">
+                    <circle cx="110" cy="140" r="24" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="110" y="136" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K4 Ctr</text>
+                    <text x="110" y="149" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-4">Enter</text>
+                  </g>
+                  <g class="pad" data-idx="2" onclick="selectBtn(2)">
+                    <circle cx="164" cy="140" r="24" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="164" y="136" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K2 Rgt</text>
+                    <text x="164" y="149" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-2">Right</text>
+                  </g>
+                  <g class="pad" data-idx="0" onclick="selectBtn(0)">
+                    <circle cx="110" cy="194" r="24" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="110" y="190" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K0 Dwn</text>
+                    <text x="110" y="203" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-0">Down</text>
+                  </g>
+                  <!-- Bottom row: K5 Power (left) | K6 Btn 2 (right) -->
+                  <g class="pad" data-idx="5" onclick="selectBtn(5)">
+                    <circle cx="72" cy="260" r="26" fill="#2a2438" stroke="#64748b" stroke-width="2"/>
+                    <text x="72" y="255" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K5 Pwr</text>
+                    <text x="72" y="268" text-anchor="middle" fill="#c4b5fd" font-size="7.8" id="svg-lbl-5">3× Setup</text>
+                  </g>
+                  <g class="pad" data-idx="6" onclick="selectBtn(6)">
+                    <circle cx="148" cy="260" r="26" fill="#222837" stroke="#475569" stroke-width="2"/>
+                    <text x="148" y="255" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">K6 B2</text>
+                    <text x="148" y="268" text-anchor="middle" fill="#93c5fd" font-size="8" id="svg-lbl-6">Space</text>
+                  </g>
+                </svg>
+                <div style="font-size:10.5px;color:var(--muted);text-align:center;">
+                  Hold <b>K5 PWR</b> 1.5s or <b>K2+K3</b> 1.5s to sleep<br>
+                  Hold <b>K6 B2</b> 8s for HW reset
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--border);">
+                  <div>
+                    <div id="edit-btn-title" style="font-family:var(--mono);font-size:17px;font-weight:700;color:var(--text);">K0 — Down Button</div>
+                    <div id="edit-btn-pin" class="mono" style="font-size:11px;color:var(--muted);">PB7 • Pin 16</div>
+                  </div>
+                  <span class="badge" id="edit-btn-speed-badge">INSTANT</span>
+                </div>
+                <div id="keymap-v2-editor" class="grid-2"></div>
+                <div id="keymap-v1-editor" class="grid-2" style="display:none;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">All Buttons Summary</h3>
+            <span class="mono" style="font-size:10.5px;color:var(--muted);">Click a row to edit</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead id="summary-thead"></thead>
+              <tbody id="summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMBOS & MODIFIERS -->
+      <section class="tab" id="tab-combos">
+        <div id="combos-v2-wrap" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Combos &amp; Modifiers</h2>
+                <p class="card-sub">Turn buttons into custom shift layers or multi-button shortcuts. Up to <b>8 slots</b> total.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" id="btn-add-modtap" onclick="addModTapSlot()">+ Hold + Tap</button>
+                <button class="btn btn-sm" id="btn-add-shortcut" onclick="addShortcutSlot()">+ Hold Together</button>
+              </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="legend-grid" style="margin-bottom:4px;">
+                <div><b>HOLD + TAP</b> — Like Shift: hold one button first, then tap a second button to trigger a different action.</div>
+                <div><b>HOLD TOGETHER</b> — Hold 1 or more buttons continuously for the set time (e.g., Power sleep or reset chord).</div>
+              </div>
+              <div id="shortcuts-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+          </div>
+        </div>
+        <div id="combos-v1-wrap" style="display:none;">
+          <div class="banner-warn">Connected to a <b>v1.0.7</b> board. Combos and Hold + Tap modifiers require <b>v2.0.2+</b> firmware.</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: POWER & SPEED -->
+      <section class="tab" id="tab-power">
+        <div id="power-v2-wrap" style="display:flex;flex-direction:column;gap:18px;">
+          <!-- Input Speed & USB Mode -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Input Speed &amp; USB Mode</h2>
+                <p class="card-sub">Control responsiveness and switch USB HID on or off. Timing sliders require <b>v2.2.3+</b>.</p>
+              </div>
+              <span class="badge">v2.2.3+</span>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="toggle-row">
+                <div>
+                  <div class="t-title">Instant Key Press &amp; Hold</div>
+                  <div class="t-desc">Plain keys (no long/double/triple/combo-swallow) fire immediately on press-down with real key hold. Turn OFF for click-on-release.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="v2-gf-instant" onchange="toggleGlobalFlag(5, !this.checked)" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="t-title">Skip Multi-Click Wait</div>
+                  <div class="t-desc">Removes the post-release delay on buttons that don't have a Double-Click or Triple-Click binding.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="v2-gf-fastclick" onchange="toggleGlobalFlag(6, !this.checked)" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="t-title">USB HID Mode</div>
+                  <div class="t-desc">When ON, plugging into a PC enables wired USB keyboard &amp; Studio config/OTA. Turn OFF for charge-only when plugged in.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="v2-gf-usbhid" onchange="toggleGlobalFlag(7, !this.checked)" /><span class="slider"></span></label>
+              </div>
+
+              <div class="grid-2" style="margin-top:4px;">
+                <div class="sub-box"><div class="field">
+                  <label>Debounce (5–60 ms)</label>
+                  <input type="number" id="v2-tune-debounce" min="5" max="60" step="5" value="10" />
+                  <div class="hint">Filters switch contact bounce. Lower = faster (default 10 ms). Raise to 20–30 ms if a worn switch double-types.</div>
+                </div></div>
+                <div class="sub-box"><div class="field">
+                  <label>Multi-Click Window (100–600 ms)</label>
+                  <input type="number" id="v2-tune-multiclick" min="100" max="600" step="10" value="200" />
+                  <div class="hint">Wait time for a 2nd/3rd click on multi-click buttons (default 200 ms).</div>
+                </div></div>
+                <div class="sub-box"><div class="field">
+                  <label>Long-Press Threshold (300–1200 ms)</label>
+                  <input type="number" id="v2-tune-long" min="300" max="1200" step="50" value="750" />
+                  <div class="hint">How long a button must be held to trigger its Long Press action (default 750 ms).</div>
+                </div></div>
+                <div class="sub-box"><div class="field">
+                  <label>Hold Repeat Interval (50–1000 ms)</label>
+                  <input type="number" id="v2-tune-repeat" min="50" max="1000" step="10" value="150" />
+                  <div class="hint">Time between repeats when <b>Long Repeat</b> is enabled in Hardware &amp; Debug (default 150 ms).</div>
+                </div></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" id="btn-save-tuning" onclick="doSaveTuning(false)" disabled>Save Timing</button>
+                <button class="btn" id="btn-reset-tuning" onclick="doSaveTuning(true)" disabled>Reset Timing</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sleep & Battery -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Sleep, Battery &amp; Radio</h2>
+                <p class="card-sub">Tune auto-sleep timers, BLE TX power, and which status LED flashes are enabled.</p>
+              </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-2">
+                <div class="sub-box"><div class="field">
+                  <label>Sleep When Idle (Connected)</label>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="number" id="v2-idle-min" min="0" max="1092" step="1" oninput="syncSleepMinutes()" />
+                    <span class="mono" style="color:var(--muted);font-size:11px;white-space:nowrap;">min</span>
+                  </div>
+                  <div class="chip-row" style="margin-top:4px;">
+                    <div class="chip" onclick="setIdleMin(5)">5m</div>
+                    <div class="chip" onclick="setIdleMin(15)">15m</div>
+                    <div class="chip" onclick="setIdleMin(30)">30m</div>
+                    <div class="chip" onclick="setIdleMin(0)">Never</div>
+                  </div>
+                </div></div>
+                <div class="sub-box"><div class="field">
+                  <label>Sleep When Disconnected</label>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="number" id="v2-disc-min" min="0" max="1092" step="1" oninput="syncSleepMinutes()" />
+                    <span class="mono" style="color:var(--muted);font-size:11px;white-space:nowrap;">min</span>
+                  </div>
+                  <div class="chip-row" style="margin-top:4px;">
+                    <div class="chip" onclick="setDiscMin(1)">1m</div>
+                    <div class="chip" onclick="setDiscMin(2)">2m</div>
+                    <div class="chip" onclick="setDiscMin(5)">5m</div>
+                  </div>
+                </div></div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="t-title">Send Wake Button Press</div>
+                  <div class="t-desc">When waking from deep sleep with a button, automatically send that button's action once BLE reconnects.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="v2-wake-send" onchange="syncPowerSimpleV2()" /><span class="slider"></span></label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="t-title">Layer Indicator LEDs (Blue = Layer 1, Red = Layer 2)</div>
+                  <div class="t-desc">Solid Blue / Red while plugged into USB (takes priority over charge LED); flashes Blue or Red on layer switch over Bluetooth.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="v2-layer-leds" onchange="syncPowerSimpleV2()" /><span class="slider"></span></label>
+              </div>
+
+              <div class="sub-box">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <span class="mono" style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Bluetooth TX Power</span>
+                  <span class="mono" style="color:var(--accent);font-weight:700;" id="v2-lbl-tx">3 / 10</span>
+                </div>
+                <input type="range" id="v2-rng-tx" min="0" max="10" step="1" oninput="syncPowerSimpleV2()" />
+                <div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;">
+                  <span>0 // MIN BATTERY</span><span>3 // DEFAULT</span><span>10 // MAX RANGE</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="mono" style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Status LED Flashes</div>
+                <div class="grid-4" id="simple-led-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rotary Encoder -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Rotary Encoder (Hardware Mod)</h2>
+                <p class="card-sub">Leave OFF for standard button remotes (zero CPU / battery overhead).</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="chk-qdec-en" onchange="syncQdecToggle()" /><span class="slider"></span></label>
+            </div>
+            <div class="card-body" id="qdec-body" style="display:none;">
+              <div class="grid-3">
+                <div class="field"><label>Pin A</label><select id="sel-qdec-a" onchange="syncQdecFields()"></select></div>
+                <div class="field"><label>Pin B</label><select id="sel-qdec-b" onchange="syncQdecFields()"></select></div>
+                <div class="field"><label>Clicks per Turn</label>
+                  <select id="sel-qdec-steps" onchange="syncQdecFields()">
+                    <option value="1">1 edge</option><option value="2">2 edges</option><option value="4">4 edges (standard)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="toggle-row" style="margin-top:10px;">
+                <div class="t-title">Reverse Direction</div>
+                <label class="switch"><input type="checkbox" id="chk-qdec-inv" onchange="syncQdecFields()" /><span class="slider"></span></label>
+              </div>
+              <div class="grid-2" style="margin-top:10px;" id="qdec-actions-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="power-v1-wrap" style="display:none;">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Sleep &amp; Bluetooth (v1.0.7)</h2></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-2">
+                <div class="field"><label>Idle Sleep (seconds)</label><input type="number" id="inp-idle-sec" min="0" max="65535" oninput="syncPowerV1()" /></div>
+                <div class="field"><label>Disconnected Sleep (seconds)</label><input type="number" id="inp-disconn-sec" min="0" max="65535" oninput="syncPowerV1()" /></div>
+              </div>
+              <div class="toggle-row">
+                <div class="t-title">Send Wake Button Press</div>
+                <label class="switch"><input type="checkbox" id="chk-wake-send" onchange="syncPowerV1()" /><span class="slider"></span></label>
+              </div>
+              <div class="sub-box">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="mono" style="font-size:11px;font-weight:700;">Bluetooth Power</span><span class="mono" id="lbl-tx">3 / 10</span></div>
+                <input type="range" id="rng-tx" min="0" max="10" step="1" oninput="syncPowerV1()" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEVICE & FIRMWARE -->
+      <section class="tab" id="tab-device">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Bluetooth Device Name</h2>
+              <p class="card-sub">Give each board a unique name (e.g. <code>Kindle-PW11</code>, <code>Ring-1</code>, <code>USB-Pad</code>).</p>
+            </div>
+            <span class="badge">v2.0.6+</span>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="inp-dev-name" maxlength="24" placeholder="KandleClack" style="max-width:280px;" />
+              <button class="btn btn-primary btn-sm" id="btn-save-name" onclick="saveDevName()" disabled>Save Name</button>
+              <button class="btn btn-sm" id="btn-reset-name" onclick="resetDevName()" disabled>Reset</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">Saved permanently to VM flash. Windows/Kindle may cache the old name until you forget &amp; re-pair.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Firmware Update (USB / BLE OTA)</h2>
+              <p class="card-sub">Updates safely while keeping your pairing, name, and settings. USB mode is ~3–5× faster.</p>
+            </div>
+            <span class="badge badge-warn" id="ota-guard-badge">Connect remote first</span>
+          </div>
+          <div class="card-body">
+            <div class="dropzone" id="dropzone" onclick="pickOtaFile()">
+              <div style="font-family:var(--mono);font-size:13px;font-weight:700;margin-bottom:4px;">Click to choose a firmware <code>.bin</code> file (or drag &amp; drop)</div>
+              <div id="ota-file-meta" class="mono" style="font-size:11.5px;color:var(--muted);">No file selected</div>
+            </div>
+            <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;">
+                <span id="ota-status-txt" style="color:var(--muted);">IDLE</span>
+                <span id="ota-pct-txt" style="color:var(--accent);font-weight:700;">0.0%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="ota-bar"></div></div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btn-ota-flash" onclick="startOta()" disabled>Flash Firmware</button>
+              <span class="mono" style="font-size:11px;color:var(--muted);">Requires battery &ge; 3.50 V</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Saved Profiles</h2>
+              <p class="card-sub">Store complete button &amp; combo setups for different remotes.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <input type="text" id="inp-profile-name" placeholder="e.g. kindle-case or desk-pad" style="max-width:320px;" />
+              <button class="btn btn-primary btn-sm" onclick="saveProfile()">Save Profile</button>
+            </div>
+            <div id="profiles-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Quick Remote Actions</h2></div>
+          <div class="card-body" style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn" id="ctrl-3" onclick="sendCtrl(3, 'Exit setup mode and reconnect to your host?')" disabled>Exit Setup Mode</button>
+            <button class="btn" id="ctrl-2" onclick="sendCtrl(2, 'Put remote to sleep now?')" disabled>Put to Sleep</button>
+            <button class="btn" id="ctrl-1" onclick="sendCtrl(1, 'Reboot remote now?')" disabled>Reboot Remote</button>
+            <button class="btn btn-danger" id="ctrl-4" onclick="sendCtrl(4, 'Forget the paired Kindle/PC bond?')" disabled>Clear Pairing</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: HARDWARE & DEBUG -->
+      <section class="tab" id="tab-advanced">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">12-Pin Hardware Matrix &amp; Live Tester</h2>
+              <p class="card-sub">Low-level AC6323A QFN20 pin roles. Leave defaults untouched unless soldering custom hardware.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="pill" id="live-layer-pill">Layer: —</span>
+              <span class="pill" id="live-combo-pill">Combos: 0x00</span>
+              <button class="btn btn-sm" id="btn-live-poll" onclick="toggleLivePoll()" disabled>Start Live Monitor</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="legend-grid">
+              <div><b>MODE</b> — Pin role (button, LED, encoder, output, or Off/Hi-Z for 0 µA idle).</div>
+              <div><b>PULL</b> — Internal resistor (<code>Pull-Up</code> for buttons shorted to GND).</div>
+              <div><b>HD</b> — High-Drive output (brighter LEDs / stronger pin sink-source).</div>
+              <div><b>WAKE</b> — Allows this pin to wake the chip from deep soft-off sleep.</div>
+              <div><b>INV</b> — Flips logical active level (pressed ↔ released).</div>
+              <div><b>LIVE</b> — Green dot lights up in real time when the pin is active.</div>
+              <div><b>TEST OUT</b> — Forces pin <b>H</b> (3.3V) or <b>L</b> (GND) for bench testing.</div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>#</th><th>Pin</th><th>Mode</th><th>Pull</th><th>Flags</th><th>Live</th><th>Test Out</th></tr></thead>
+                <tbody id="gpio-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Extra Timings &amp; System Flags</h2>
+              <p class="card-sub">Low-level firmware timers and behavior bits stored in the 303-byte config packet.</p>
+            </div>
+            <span class="badge badge-muted">Flags: <span id="adv-gflags-hex">0x00</span></span>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="grid-3">
+              <div class="sub-box"><div class="field">
+                <label>Setup Mode Timeout (s)</label>
+                <input type="number" id="adv-cfg-sec" min="30" max="3600" oninput="syncAdvTimings()" />
+                <div class="hint">Auto-exits BLE Config/OTA mode if no device connects (default 180 s).</div>
+              </div></div>
+              <div class="sub-box"><div class="field">
+                <label>Low-Battery Warning (mV)</label>
+                <input type="number" id="adv-low-bat" min="3000" max="4100" step="50" oninput="syncAdvTimings()" />
+                <div class="hint">Triggers red LED low-battery blink below this voltage (default 3500 mV).</div>
+              </div></div>
+              <div class="sub-box"><div class="field">
+                <label>Combo Poll Interval (ms)</label>
+                <input type="number" id="adv-combo-poll" min="20" max="200" step="5" oninput="syncAdvTimings()" />
+                <div class="hint">How often Hold+Tap and Hold-Together combos are sampled (default 50 ms).</div>
+              </div></div>
+              <div class="sub-box"><div class="field">
+                <label>Search Blink Period (ms)</label>
+                <input type="number" id="adv-led-search" min="250" max="10000" step="100" oninput="syncAdvTimings()" />
+                <div class="hint">Interval between blue blinks while advertising / searching (default 2000 ms).</div>
+              </div></div>
+              <div class="sub-box"><div class="field">
+                <label>Setup Blink Period (ms)</label>
+                <input type="number" id="adv-led-cfg" min="250" max="10000" step="100" oninput="syncAdvTimings()" />
+                <div class="hint">Interval between blue double-blinks in Setup / OTA mode (default 2500 ms).</div>
+              </div></div>
+              <div class="sub-box"><div class="field">
+                <label>LED High-Drive Bit</label>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+                  <div class="chip" id="adv-led-hd-chip" onclick="draftCfgV2.pwr.led_flags^=(1<<7);setDirty(true);renderAdvanced();updateHexPreview();">High Drive (LEDs)</div>
+                </div>
+                <div class="hint">Boosts LED pin drive current for brighter Blue/Red status LEDs.</div>
+              </div></div>
+            </div>
+
+            <div>
+              <div class="mono" style="font-size:10.5px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Global System Flags</div>
+              <div class="grid-2" id="adv-gflags-list"></div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--border);">
+              <span class="mono" style="font-size:11px;color:var(--muted);">Protocol View Mode (when disconnected):</span>
+              <div class="seg">
+                <button id="seg-v2" class="active" onclick="setUiProto(2)">v2.0 Platform</button>
+                <button id="seg-v1" onclick="setUiProto(1)">v1.0.7 Legacy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="hex-title">Raw Packet Preview</h2>
+          </div>
+          <div class="card-body">
+            <div class="terminal-box" id="hex-dump"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Activity Log</h2></div>
+          <div class="card-body">
+            <div class="terminal-box" id="log-box" style="max-height:200px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: MACROS (AUTOHOTKEY v2) -->
+      <section class="tab" id="tab-macros">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">AutoHotkey v2 Engine</h2>
+              <p class="card-sub">Run Windows macros (audio output switching, mic mute, app launchers, scripts) triggered by your Yiser-J6. Runs in the Windows tray even after closing Studio.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge badge-muted" id="ahk-badge-install">Checking…</span>
+              <span class="badge badge-muted" id="ahk-badge-run">Stopped</span>
+            </div>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-primary" id="btn-ahk-start" onclick="ahkStart()">Start / Reload AHK</button>
+              <button class="btn btn-danger" id="btn-ahk-stop" onclick="ahkStop()">Stop AHK</button>
+              <button class="btn" id="btn-ahk-install" onclick="ahkInstall()">Install AutoHotkey v2</button>
+              <div class="chip" id="ahk-chip-startup" onclick="ahkToggleStartup()">Run at Windows Startup</div>
+              <button class="btn btn-sm" onclick="ahkOpenFolder()">Open Macros Folder</button>
+              <button class="btn btn-sm" onclick="loadAhkStatus(true)">Refresh Status</button>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--muted);" id="ahk-path-line">Script: —</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Host Macro Rules</h2>
+              <p class="card-sub">Pick a trigger hotkey, choose an action, then click <b>Bind to Board</b> to map that exact hotkey onto any Yiser-J6 button.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="addAhkMacro('audio_cycle')">+ Audio Cycle</button>
+              <button class="btn btn-sm" onclick="addAhkMacro('mic_mute')">+ Mic Mute</button>
+              <button class="btn btn-sm" onclick="addAhkMacro('launch')">+ Launch App</button>
+              <button class="btn btn-sm" onclick="addAhkMacro('custom_ahk')">+ Custom AHK</button>
+              <button class="btn btn-sm btn-primary" id="btn-ahk-save" onclick="ahkSaveMacros()">Save &amp; Reload Script</button>
+            </div>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div id="ahk-macros-list" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="font-size:12px;color:var(--muted);">Loading macros…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Generated AutoHotkey v2 Script</h2>
+              <p class="card-sub">Read-only preview of <code>yiser_j6_macros.ahk</code>. Saving above updates this file on disk.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="terminal-box" id="ahk-script-preview" style="max-height:260px;"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PIN_META = [
+  { idx: 0, short: "K0 Down",   name: "K0 — Down Button",        pin: "PB7 • Pin 16" },
+  { idx: 1, short: "K1 Up",     name: "K1 — Up Button",          pin: "PA7 • Pin 10" },
+  { idx: 2, short: "K2 Right",  name: "K2 — Right Button",       pin: "PA8 • Pin 9"  },
+  { idx: 3, short: "K3 Left",   name: "K3 — Left Button",        pin: "PA0 • Pin 15" },
+  { idx: 4, short: "K4 Center", name: "K4 — Center Button",      pin: "PA1 • Pin 14" },
+  { idx: 5, short: "K5 Power",  name: "K5 — Power / Btn 1",      pin: "PA2 • Pin 13" },
+  { idx: 6, short: "K6 Btn 2",  name: "K6 — Btn 2 (8s Reset)",   pin: "PA9 • Pin 5"  },
+  { idx: 7, short: "PB5 Blue",  name: "Blue Status LED",         pin: "PB5 • Pin 18" },
+  { idx: 8, short: "PB6 Red",   name: "Red Charge LED",          pin: "PB6 • Pin 17" },
+  { idx: 9, short: "USB D−",    name: "USB Data Minus (D−)",     pin: "DM  • Pin 11" },
+  { idx:10, short: "USB D+",    name: "USB Data Plus (D+)",      pin: "DP  • Pin 12" },
+  { idx:11, short: "PB4 Leg",   name: "Spare QFN Leg (PB4)",     pin: "PB4 • Pin 19" },
+];
+const PIN_MODES = [
+  [0, "Off / Hi-Z"], [1, "Button (Active Low)"], [2, "Button (Active High)"],
+  [3, "Blue Status LED"], [4, "Red Charge LED"], [5, "Encoder A"], [6, "Encoder B"],
+  [7, "Output LOW"], [8, "Output HIGH"], [9, "PWM (rsv)"], [10, "ADC (rsv)"],
+];
+const PULL_MODES = [[0, "None"], [1, "Pull-Up"], [2, "Pull-Down"]];
+const PFLAG_DEFS = [
+  { bit: 0, label: "HD",   tip: "High-Drive output" },
+  { bit: 1, label: "Wake", tip: "Wake from deep soft-off" },
+  { bit: 2, label: "Inv",  tip: "Invert logic level" },
+];
+const LFLAG_DEFS = [
+  { bit: 0, label: "Wake Flash" }, { bit: 1, label: "Searching" },
+  { bit: 2, label: "Connected" },  { bit: 3, label: "Setup Mode" },
+  { bit: 4, label: "Sleep Flash" },{ bit: 5, label: "Charging" },
+  { bit: 6, label: "Low Battery" },{ bit: 7, label: "High Drive" },
+];
+const GFLAG_DEFS = [
+  { bit: 0, label: "Long Repeat",            desc: "Repeats a button's Long Press action every Hold Repeat Interval while kept held." },
+  { bit: 1, label: "Swallow Wake Combo",     desc: "Suppresses normal single-key output when waking from sleep with a multi-button combo." },
+  { bit: 2, label: "Auto Layer 1 on Connect",desc: "Resets back to Layer 1 whenever the remote reconnects over Bluetooth." },
+  { bit: 3, label: "USB Protect (D−/D+)",    desc: "Locks USB D−/D+ pins in the matrix so accidental edits can't block USB recovery." },
+  { bit: 4, label: "Layer Indicator LEDs",   desc: "Solid Blue (Layer 1) / Red (Layer 2) on USB; flashes Blue or Red on layer switch over Bluetooth." },
+  { bit: 5, label: "Disable Instant Key",    desc: "Turns OFF press-down instant keys and reverts all plain buttons to click-on-release." },
+  { bit: 6, label: "Disable Fast Click",     desc: "Keeps the multi-click wait window on every button (even without double/triple bindings)." },
+  { bit: 7, label: "Disable USB HID",        desc: "Forces charge-only mode when plugged into a PC (disables USB keyboard & Studio)." },
+];
+const MODS = [
+  { bit: 0, label: "Ctrl" }, { bit: 1, label: "Shift" }, { bit: 2, label: "Alt" }, { bit: 3, label: "Win" },
+];
+const ACT_TYPES = [[0, "Do Nothing"], [1, "Keyboard Key"], [2, "Media / Volume"], [3, "Remote Action"]];
+const SYS_ACTIONS = [
+  [0, "None"], [1, "Deep Sleep"], [2, "Reboot Remote"], [3, "Toggle Setup / OTA Mode"],
+  [4, "Clear Pairing Bond"], [5, "Flash Blue LED"], [6, "Show Battery Blink"], [7, "Switch Layer 1 / 2"],
+];
+const CONSUMER_KEYS = [
+  [0x00E9, "Volume Up"], [0x00EA, "Volume Down"], [0x00E2, "Mute"],
+  [0x00CD, "Play / Pause"], [0x00B5, "Next Track"], [0x00B6, "Prev Track"],
+  [0x00B7, "Stop"], [0x006F, "Brightness +"], [0x0070, "Brightness -"],
+];
+const HID_KEYS = [
+  [0x00, "None"], [0x50, "Left Arrow"], [0x4F, "Right Arrow"], [0x52, "Up Arrow"], [0x51, "Down Arrow"],
+  [0x4B, "Page Up"], [0x4E, "Page Down"], [0x4A, "Home"], [0x4D, "End"],
+  [0x28, "Enter"], [0x2C, "Space"], [0x29, "Escape"], [0x2A, "Backspace"], [0x2B, "Tab"],
+  [0x2E, "= / +"], [0x2D, "- / _"],
+  [0x3A, "F1"], [0x3B, "F2"], [0x3C, "F3"], [0x3D, "F4"], [0x3E, "F5"], [0x3F, "F6"],
+  [0x40, "F7"], [0x41, "F8"], [0x42, "F9"], [0x43, "F10"], [0x44, "F11"], [0x45, "F12"],
+  [0x04, "A"], [0x05, "B"], [0x06, "C"], [0x07, "D"], [0x08, "E"], [0x09, "F"],
+  [0x0A, "G"], [0x0B, "H"], [0x0C, "I"], [0x0D, "J"], [0x0E, "K"], [0x0F, "L"],
+  [0x10, "M"], [0x11, "N"], [0x12, "O"], [0x13, "P"], [0x14, "Q"], [0x15, "R"],
+  [0x16, "S"], [0x17, "T"], [0x18, "U"], [0x19, "V"], [0x1A, "W"], [0x1B, "X"],
+  [0x1C, "Y"], [0x1D, "Z"],
+  [0x1E, "1"], [0x1F, "2"], [0x20, "3"], [0x21, "4"], [0x22, "5"],
+  [0x23, "6"], [0x24, "7"], [0x25, "8"], [0x26, "9"], [0x27, "0"],
+];
+const KEY_MAP = Object.fromEntries(HID_KEYS);
+const CONS_MAP = Object.fromEntries(CONSUMER_KEYS);
+const SYS_MAP = Object.fromEntries(SYS_ACTIONS);
+
+const actNone = () => ({ type: 0, mod: 0, code: 0 });
+const actKey  = (code, mod = 0) => ({ type: 1, mod, code });
+const actCons = (u) => ({ type: 2, mod: (u >> 8) & 0xFF, code: u & 0xFF });
+const actSys  = (c) => ({ type: 3, mod: 0, code: c });
+const hex2 = n => "0x" + (n & 0xFF).toString(16).toUpperCase().padStart(2, "0");
+const hex4 = n => "0x" + (n & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+const deepClone = o => JSON.parse(JSON.stringify(o));
+
+function makeDefaultV2() {
+  const pins = Array.from({ length: 7 }, () => ({ mode: 1, pull: 1, flags: 2 }));
+  pins.push({ mode: 3, pull: 0, flags: 1 }, { mode: 4, pull: 0, flags: 1 },
+            { mode: 0, pull: 0, flags: 0 }, { mode: 0, pull: 0, flags: 0 }, { mode: 0, pull: 0, flags: 0 });
+  const emptyK = () => ({ short: actNone(), long: actNone(), double: actNone(), triple: actNone() });
+  const keys = [Array.from({ length: 7 }, emptyK), Array.from({ length: 7 }, emptyK)];
+  keys[0][0].short = actKey(0x51); keys[0][1].short = actKey(0x52); keys[0][2].short = actKey(0x4F);
+  keys[0][3].short = actKey(0x50); keys[0][4].short = actKey(0x28);
+  keys[0][5].triple = actSys(3); keys[0][6].short = actKey(0x2C); keys[0][6].triple = actSys(3);
+  keys[1][0].short = actCons(0x00EA); keys[1][1].short = actCons(0x00E9);
+  keys[1][2].short = actKey(0x3A); keys[1][3].short = actKey(0x3B);
+  keys[1][4].short = actCons(0x00CD); keys[1][5].triple = actSys(3);
+  keys[1][6].short = actCons(0x00E2); keys[1][6].triple = actSys(3);
+  const combos = [
+    { pin_mask: 0x000C, hold_ms: 1500, flags: 7, act: actSys(1) },
+    { pin_mask: 0x0020, hold_ms: 1500, flags: 7, act: actSys(1) },
+    { pin_mask: 0x0203, hold_ms: 250, flags: 0x13, act: actKey(0x3A) },
+    { pin_mask: 0x0302, hold_ms: 250, flags: 0x13, act: actKey(0x3B) },
+    { pin_mask: 0, hold_ms: 0, flags: 0, act: actNone() },
+    { pin_mask: 0, hold_ms: 0, flags: 0, act: actNone() },
+    { pin_mask: 0, hold_ms: 0, flags: 0, act: actNone() },
+    { pin_mask: 0, hold_ms: 0, flags: 0, act: actNone() },
+  ];
+  return {
+    magic: 0x4A364332, version: 2, pins, keys, combos,
+    qdec: { enable: 0, pin_a: 4, pin_b: 5, steps_per_detent: 4, invert_dir: 0, cw_act: actCons(0x00E9), ccw_act: actCons(0x00EA) },
+    pwr: { idle_sleep_sec: 900, disconn_sleep_sec: 120, cfg_mode_timeout_sec: 180, low_bat_mv: 3500, led_search_ms: 2000, led_cfg_ms: 2500, combo_poll_ms: 50, wake_and_send: 1, tx_power: 3, led_flags: 0xFF, global_flags: 0x08 },
+  };
+}
+function makeDefaultV1() {
+  return { magic: 0x4A364346, version: 1, short_key: [0x52,0x51,0x50,0x4F,0x28,0x2C], short_mod: [0,0,0,0,0,0], long_key: [0,0,0,0,0,0], long_mod: [0,0,0,0,0,0], idle_sleep_sec: 900, disconn_sleep_sec: 120, wake_and_send: 1, tx_power: 3, flags: 0, reserved: 0 };
+}
+
+let appState = null;
+let uiProto = 2;
+let draftCfgV2 = makeDefaultV2();
+let draftCfgV1 = makeDefaultV1();
+let selectedIdx = 0;
+let selectedLayer = 0;
+let editingCombo = -1;
+let dirty = false;
+let livePollTimer = null;
+let lastDevicesJson = "";
+let lastProfilesJson = "";
+let lastLogCount = 0;
+let lastConnKey = "";
+let lastSyncedNameKey = "";
+let lastSyncedTuningKey = "";
+
+// Theme (unused stub removed)
+
+function toast(msg, kind = "ok") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (kind === "bad" ? " bad" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+}
+function setDirty(v) {
+  dirty = v;
+  document.getElementById("dirty-bar").classList.toggle("show", v);
+}
+function switchTab(id) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + id));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  if (id === "macros" && !ahkLoadedOnce) { loadAhkStatus(true); }
+}
+function setUiProto(p) {
+  if (appState?.connected) return;
+  uiProto = p; renderAll();
+}
+function selectLayer(l) { selectedLayer = l; renderButtons(); }
+function selectBtn(idx) {
+  selectedIdx = idx;
+  document.querySelectorAll("#board-svg .pad").forEach(g => g.classList.toggle("selected", Number(g.dataset.idx) === idx));
+  renderButtons();
+}
+
+function modsLabel(mod) {
+  const p = [];
+  if (mod & 0x11) p.push("Ctrl"); if (mod & 0x22) p.push("Shift");
+  if (mod & 0x44) p.push("Alt");  if (mod & 0x88) p.push("Win");
+  return p.length ? p.join("+") + "+" : "";
+}
+function actShortText(a) {
+  if (!a || a.type === 0) return "—";
+  if (a.type === 1) return modsLabel(a.mod) + (KEY_MAP[a.code] || hex2(a.code));
+  if (a.type === 2) { const u = (a.mod << 8) | a.code; return CONS_MAP[u] || ("Media " + hex4(u)); }
+  if (a.type === 3) return SYS_MAP[a.code] || ("Action " + a.code);
+  return "—";
+}
+function actSvgText(a) {
+  const s = actShortText(a);
+  if (s === "—") return "";
+  return s.replace(" Arrow", "").replace("Toggle Setup / OTA Mode", "Setup").replace("Play / Pause", "Play").replace("Volume ", "Vol ").slice(0, 9);
+}
+function pinShort(i) { return PIN_META[i] ? PIN_META[i].short : "Pin " + i; }
+
+function getKeySpeedMode(idx) {
+  const ke = draftCfgV2.keys[selectedLayer][idx];
+  const pw = draftCfgV2.pwr;
+  const noInst = !!(pw.global_flags & (1 << 5));
+  const noFast = !!(pw.global_flags & (1 << 6));
+  const hasMulti = ke.double.type !== 0 || ke.triple.type !== 0;
+  if (hasMulti || noFast) return { text: "MULTI-CLICK WAIT", cls: "badge-warn" };
+  let swallow = false;
+  const bit = 1 << idx;
+  for (const cb of draftCfgV2.combos) {
+    if (!(cb.flags & 1)) continue;
+    if (cb.flags & 0x10) {
+      if ((cb.pin_mask & 0xFF) === idx || ((cb.pin_mask >> 8) & 0xFF) === idx) { swallow = true; break; }
+    } else if ((cb.pin_mask & bit) && (cb.flags & 2)) { swallow = true; break; }
+  }
+  const canInst = !noInst && !swallow && ke.long.type === 0 && (ke.short.type === 1 || ke.short.type === 2);
+  if (canInst) return { text: "⚡ INSTANT PRESS", cls: "" };
+  return { text: "⚡ FAST RELEASE", cls: "" };
+}
+
+function buildActionCard(label, act, fnName, argExpr) {
+  const typeOpts = ACT_TYPES.map(([v, l]) => `<option value="${v}" ${act.type === v ? "selected" : ""}>${l}</option>`).join("");
+  let detail = "";
+  if (act.type === 1) {
+    const kOpts = HID_KEYS.map(([v, l]) => `<option value="${v}" ${act.code === v ? "selected" : ""}>${l}</option>`).join("");
+    const modChips = MODS.map(m => `<div class="chip ${(act.mod & (1 << m.bit)) ? "on" : ""}" onclick="${fnName}(${argExpr},'modbit',${m.bit})">${m.label}</div>`).join("");
+    detail = `<select onchange="${fnName}(${argExpr},'code',Number(this.value))">${kOpts}</select>
+      <div class="grid-4" style="gap:4px;margin-top:4px;">${modChips}</div>`;
+  } else if (act.type === 2) {
+    const u = (act.mod << 8) | act.code;
+    const cOpts = CONSUMER_KEYS.map(([v, l]) => `<option value="${v}" ${u === v ? "selected" : ""}>${l}</option>`).join("");
+    detail = `<select onchange="${fnName}(${argExpr},'cons',Number(this.value))">${cOpts}</select>`;
+  } else if (act.type === 3) {
+    const sOpts = SYS_ACTIONS.map(([v, l]) => `<option value="${v}" ${act.code === v ? "selected" : ""}>${l}</option>`).join("");
+    detail = `<select onchange="${fnName}(${argExpr},'code',Number(this.value))">${sOpts}</select>`;
+  }
+  const activeCls = act.type !== 0 ? " sub-box-active" : "";
+  return `<div class="sub-box${activeCls}">
+    <div class="field" style="gap:7px;">
+      <label>${label}</label>
+      <select onchange="${fnName}(${argExpr},'type',Number(this.value))">${typeOpts}</select>
+      ${detail}
+    </div>
+  </div>`;
+}
+
+function applyActMut(act, field, val) {
+  if (field === "type") {
+    act.type = val; act.mod = 0;
+    act.code = val === 2 ? 0xE9 : (val === 3 ? 1 : (val === 1 ? 0x4F : 0));
+  } else if (field === "code") act.code = val & 0xFF;
+  else if (field === "modbit") act.mod ^= (1 << val);
+  else if (field === "cons") { act.mod = (val >> 8) & 0xFF; act.code = val & 0xFF; }
+  setDirty(true);
+}
+function mutKeyAct(slot, field, val) {
+  applyActMut(draftCfgV2.keys[selectedLayer][selectedIdx][slot], field, val);
+  renderButtons(); updateHexPreview();
+}
+function mutComboAct(idx, field, val) {
+  applyActMut(draftCfgV2.combos[idx].act, field, val);
+  renderCombos(); updateHexPreview();
+}
+function mutQdecAct(which, field, val) {
+  applyActMut(draftCfgV2.qdec[which], field, val);
+  renderPower(); updateHexPreview();
+}
+
+function updateSvgLabels() {
+  for (let i = 0; i < 7; i++) {
+    const el = document.getElementById("svg-lbl-" + i);
+    if (!el) continue;
+    if (uiProto === 2) {
+      const k = draftCfgV2.keys[selectedLayer][i];
+      const lbl = k.short.type ? actSvgText(k.short) : (k.triple.type ? "3×" + actSvgText(k.triple) : (k.long.type ? "L:" + actSvgText(k.long) : "—"));
+      el.textContent = lbl;
+    } else if (i < 6) {
+      el.textContent = actSvgText(actKey(draftCfgV1.short_key[i], draftCfgV1.short_mod[i]));
+    }
+  }
+  document.querySelectorAll("#board-svg .pad").forEach(g => g.classList.toggle("selected", Number(g.dataset.idx) === selectedIdx));
+}
+
+function renderButtons() {
+  const isV2 = uiProto === 2;
+  document.getElementById("layer-switcher").style.display = isV2 ? "inline-flex" : "none";
+  document.getElementById("btn-layer-0").classList.toggle("active", selectedLayer === 0);
+  document.getElementById("btn-layer-1").classList.toggle("active", selectedLayer === 1);
+  document.getElementById("layer-hint").style.display = (isV2 && selectedLayer === 1) ? "block" : "none";
+  document.querySelector('#board-svg .pad[data-idx="6"]').style.display = isV2 ? "inline" : "none";
+  document.getElementById("keymap-v2-editor").style.display = isV2 ? "grid" : "none";
+  document.getElementById("keymap-v1-editor").style.display = isV2 ? "none" : "grid";
+
+  const m = PIN_META[selectedIdx];
+  document.getElementById("edit-btn-title").textContent = m.name;
+  document.getElementById("edit-btn-pin").textContent = m.pin;
+  const spBadge = document.getElementById("edit-btn-speed-badge");
+  if (isV2) {
+    const sm = getKeySpeedMode(selectedIdx);
+    spBadge.textContent = sm.text;
+    spBadge.className = "badge " + sm.cls;
+    const ke = draftCfgV2.keys[selectedLayer][selectedIdx];
+    document.getElementById("keymap-v2-editor").innerHTML =
+      buildActionCard("Short Press", ke.short, "mutKeyAct", "'short'") +
+      buildActionCard("Long Press", ke.long, "mutKeyAct", "'long'") +
+      buildActionCard("Double-Click", ke.double, "mutKeyAct", "'double'") +
+      buildActionCard("Triple-Click", ke.triple, "mutKeyAct", "'triple'");
+    document.getElementById("summary-thead").innerHTML =
+      "<tr><th>Button</th><th>Short Press</th><th>Long Press</th><th>Double-Click</th><th>Triple-Click</th><th>Mode</th></tr>";
+    const tb = document.getElementById("summary-tbody"); tb.innerHTML = "";
+    for (let i = 0; i < 7; i++) {
+      const r = draftCfgV2.keys[selectedLayer][i];
+      const mode = getKeySpeedMode(i);
+      const tr = document.createElement("tr");
+      tr.className = "clickable" + (i === selectedIdx ? " row-sel" : "");
+      tr.onclick = () => selectBtn(i);
+      tr.innerHTML = `<td><b class="mono">${PIN_META[i].short}</b></td>
+        <td>${actShortText(r.short)}</td>
+        <td style="color:var(--muted);">${actShortText(r.long)}</td>
+        <td style="color:var(--muted);">${actShortText(r.double)}</td>
+        <td style="color:var(--muted);">${actShortText(r.triple)}</td>
+        <td><span class="badge ${mode.cls}" style="font-size:9px;">${mode.text.replace("⚡ ","")}</span></td>`;
+      tb.appendChild(tr);
+    }
+  } else {
+    spBadge.textContent = "LEGACY v1.0.7";
+    spBadge.className = "badge badge-muted";
+    const sk = draftCfgV1.short_key[selectedIdx], lk = draftCfgV1.long_key[selectedIdx];
+    const kOptsS = HID_KEYS.map(([v, l]) => `<option value="${v}" ${sk === v ? "selected" : ""}>${l}</option>`).join("");
+    const kOptsL = HID_KEYS.map(([v, l]) => `<option value="${v}" ${lk === v ? "selected" : ""}>${l}</option>`).join("");
+    document.getElementById("keymap-v1-editor").innerHTML = `
+      <div class="sub-box"><div class="field"><label>Short Press</label>
+        <select onchange="draftCfgV1.short_key[${selectedIdx}]=Number(this.value);setDirty(true);renderButtons();">${kOptsS}</select>
+      </div></div>
+      <div class="sub-box"><div class="field"><label>Long Press (None = Instant)</label>
+        <select onchange="draftCfgV1.long_key[${selectedIdx}]=Number(this.value);setDirty(true);renderButtons();">${kOptsL}</select>
+      </div></div>`;
+    document.getElementById("summary-thead").innerHTML = "<tr><th>Button</th><th>Short Press</th><th>Long Press</th></tr>";
+    const tb = document.getElementById("summary-tbody"); tb.innerHTML = "";
+    for (let i = 0; i < 6; i++) {
+      const tr = document.createElement("tr");
+      tr.className = "clickable" + (i === selectedIdx ? " row-sel" : "");
+      tr.onclick = () => selectBtn(i);
+      tr.innerHTML = `<td><b class="mono">${PIN_META[i].short}</b></td><td>${modsLabel(draftCfgV1.short_mod[i]) + (KEY_MAP[draftCfgV1.short_key[i]] || hex2(draftCfgV1.short_key[i]))}</td><td style="color:var(--muted);">${draftCfgV1.long_key[i] ? (KEY_MAP[draftCfgV1.long_key[i]] || hex2(draftCfgV1.long_key[i])) : "Instant"}</td>`;
+      tb.appendChild(tr);
+    }
+  }
+  updateSvgLabels();
+  updateHexPreview();
+}
+
+function applyPreset(name) {
+  if (uiProto === 2) {
+    const l = draftCfgV2.keys[selectedLayer];
+    if (name === "kindle") {
+      l[0].short = actKey(0x51); l[1].short = actKey(0x52); l[2].short = actKey(0x4F);
+      l[3].short = actKey(0x50); l[4].short = actKey(0x28); l[6].short = actKey(0x2C);
+    } else if (name === "audio") {
+      l[0].short = actCons(0x00EA); l[1].short = actCons(0x00E9); l[2].short = actCons(0x00B5);
+      l[3].short = actCons(0x00B6); l[4].short = actCons(0x00CD); l[6].short = actCons(0x00E2);
+    } else {
+      l[0].short = actKey(0x51); l[1].short = actKey(0x52); l[2].short = actKey(0x4F);
+      l[3].short = actKey(0x50); l[4].short = actKey(0x28); l[6].short = actKey(0x29);
+    }
+    setDirty(true); renderButtons();
+    toast(`Applied ${name.toUpperCase()} preset to Layer ${selectedLayer + 1}.`);
+  } else {
+    if (name === "kindle") draftCfgV1.short_key = [0x52,0x51,0x50,0x4F,0x28,0x2C];
+    else if (name === "arrows") draftCfgV1.short_key = [0x52,0x51,0x50,0x4F,0x28,0x29];
+    else { toast("Media keys require v2.0 firmware.", "bad"); return; }
+    setDirty(true); renderButtons();
+  }
+}
+
+/* COMBOS & MODIFIERS */
+function pinMaskNames(mask) {
+  const out = [];
+  for (let i = 0; i < 12; i++) if (mask & (1 << i)) out.push(pinShort(i));
+  return out;
+}
+function renderCombos() {
+  const isV2 = uiProto === 2;
+  document.getElementById("combos-v2-wrap").style.display = isV2 ? "flex" : "none";
+  document.getElementById("combos-v1-wrap").style.display = isV2 ? "none" : "block";
+  if (!isV2) return;
+
+  const list = document.getElementById("shortcuts-list");
+  list.innerHTML = "";
+  let enabledCount = 0;
+
+  draftCfgV2.combos.forEach((cb, i) => {
+    const enabled = !!(cb.flags & 1);
+    if (!enabled && editingCombo !== i) return;
+    if (enabled) enabledCount++;
+    const isModTap = !!(cb.flags & 0x10);
+    const isOpen = editingCombo === i;
+    const modP = cb.pin_mask & 0xFF;
+    const tapP = (cb.pin_mask >> 8) & 0xFF;
+
+    let flowHtml = "";
+    if (isModTap) {
+      flowHtml = `<span class="flow-chip hold">HOLD ${pinShort(modP)}</span><span class="flow-arrow">+</span><span class="flow-chip">TAP ${pinShort(tapP)}</span><span class="flow-arrow">→</span><span class="flow-chip out">${actShortText(cb.act)}</span>`;
+    } else {
+      const names = pinMaskNames(cb.pin_mask);
+      const pinsHtml = names.length ? names.map(n => `<span class="flow-chip">${n}</span>`).join('<span class="flow-arrow">+</span>') : `<span class="flow-chip">No buttons</span>`;
+      flowHtml = `${pinsHtml}<span class="flow-chip hold">${(cb.hold_ms / 1000).toFixed(2).replace(/\.?0+$/, "")}s</span><span class="flow-arrow">→</span><span class="flow-chip out">${actShortText(cb.act)}</span>`;
+    }
+
+    let editorHtml = "";
+    if (isOpen) {
+      const btnPills = (activeFn) => Array.from({ length: 7 }, (_, p) => activeFn(p)).join("");
+      const pickerHtml = isModTap
+        ? `<div class="grid-2">
+            <div class="sub-box"><div class="field"><label>1. Hold Button First</label>
+              <div class="chip-row">${btnPills(p => `<div class="chip ${modP === p ? "on" : ""}" onclick="setModTapPins(${i},${p},${tapP})">${pinShort(p)}</div>`)}</div>
+            </div></div>
+            <div class="sub-box"><div class="field"><label>2. Then Tap Button</label>
+              <div class="chip-row">${btnPills(p => `<div class="chip ${tapP === p ? "on" : ""}" onclick="setModTapPins(${i},${modP},${p})">${pinShort(p)}</div>`)}</div>
+            </div></div>
+          </div>`
+        : `<div class="sub-box"><div class="field"><label>Select 1 or More Buttons to Hold Together</label>
+            <div class="chip-row">${btnPills(p => `<div class="chip ${(cb.pin_mask & (1 << p)) ? "on" : ""}" onclick="draftCfgV2.combos[${i}].pin_mask^=(1<<${p});setDirty(true);renderCombos();updateHexPreview();">${pinShort(p)}</div>`)}</div>
+          </div></div>`;
+
+      editorHtml = `<div class="combo-editor">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div class="seg">
+            <button class="${isModTap ? "active" : ""}" onclick="setComboMode(${i}, true)">Hold + Tap</button>
+            <button class="${!isModTap ? "active" : ""}" onclick="setComboMode(${i}, false)">Hold Together</button>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="removeCombo(${i})">Delete Slot</button>
+        </div>
+        ${pickerHtml}
+        <div class="grid-2">
+          <div class="sub-box"><div class="field">
+            <label>${isModTap ? "Min Hold Before Tap (ms)" : "Hold Time Before Firing (ms)"}</label>
+            <input type="number" min="50" max="10000" step="50" value="${cb.hold_ms}" onchange="draftCfgV2.combos[${i}].hold_ms=Math.max(50,Math.min(10000,Number(this.value)||250));setDirty(true);renderCombos();updateHexPreview();" />
+            <div class="hint">${isModTap ? "How long the first button must be held before a tap triggers this combo (e.g. 250 ms)." : "How long all selected buttons must stay held (e.g. 1500 ms for Sleep)."}</div>
+          </div></div>
+          ${buildActionCard("Output Action", cb.act, "mutComboAct", String(i))}
+        </div>
+        <div class="grid-3">
+          <div class="toggle-row"><div class="t-title">Swallow Single<div class="t-desc">Prevent normal key presses during this combo.</div></div>
+            <label class="switch"><input type="checkbox" ${cb.flags & 2 ? "checked" : ""} onchange="toggleComboFlag(${i},2,this.checked)"/><span class="slider"></span></label></div>
+          <div class="toggle-row"><div class="t-title">3s Boot Guard<div class="t-desc">Ignore for 3 s after waking from sleep.</div></div>
+            <label class="switch"><input type="checkbox" ${cb.flags & 4 ? "checked" : ""} onchange="toggleComboFlag(${i},4,this.checked)"/><span class="slider"></span></label></div>
+          <div class="toggle-row"><div class="t-title">Repeat Held<div class="t-desc">Keep firing output while held down.</div></div>
+            <label class="switch"><input type="checkbox" ${cb.flags & 8 ? "checked" : ""} onchange="toggleComboFlag(${i},8,this.checked)"/><span class="slider"></span></label></div>
+        </div>
+      </div>`;
+    }
+
+    const card = document.createElement("div");
+    card.className = "combo-card" + (isOpen ? " open" : "");
+    card.innerHTML = `<div class="combo-summary" onclick="editingCombo=(editingCombo===${i}?-1:${i});renderCombos();">
+        <div class="combo-flow">
+          <span class="badge ${isModTap ? "" : "badge-muted"}">${isModTap ? "MOD+TAP" : "CHORD"} #${i + 1}</span>
+          ${flowHtml}
+        </div>
+        <span class="mono" style="font-size:11px;color:var(--muted);">${isOpen ? "▲ CLOSE" : "▼ EDIT"}</span>
+      </div>${editorHtml}`;
+    list.appendChild(card);
+  });
+
+  if (!enabledCount && editingCombo === -1) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:8px 0;">No combos active. Click <b>+ Hold + Tap</b> or <b>+ Hold Together</b> above.</div>`;
+  }
+  document.getElementById("btn-add-modtap").disabled = enabledCount >= 8;
+  document.getElementById("btn-add-shortcut").disabled = enabledCount >= 8;
+}
+function setComboMode(i, modTap) {
+  const c = draftCfgV2.combos[i];
+  if (modTap) { c.flags |= 0x10; c.pin_mask = 0x0203; c.hold_ms = 250; }
+  else { c.flags &= ~0x10; c.pin_mask = 0x000C; c.hold_ms = 1500; }
+  setDirty(true); renderCombos(); updateHexPreview();
+}
+function setModTapPins(idx, modP, tapP) {
+  draftCfgV2.combos[idx].pin_mask = ((tapP & 0xFF) << 8) | (modP & 0xFF);
+  setDirty(true); renderCombos(); updateHexPreview();
+}
+function toggleComboFlag(idx, bitMask, on) {
+  if (on) draftCfgV2.combos[idx].flags |= bitMask; else draftCfgV2.combos[idx].flags &= ~bitMask;
+  setDirty(true); renderCombos(); updateHexPreview();
+}
+function addModTapSlot() {
+  const idx = draftCfgV2.combos.findIndex(c => !(c.flags & 1));
+  if (idx === -1) return;
+  draftCfgV2.combos[idx] = { pin_mask: 0x0203, hold_ms: 250, flags: 0x13, act: actKey(0x3A) };
+  editingCombo = idx; setDirty(true); renderCombos(); renderButtons(); updateHexPreview();
+}
+function addShortcutSlot() {
+  const idx = draftCfgV2.combos.findIndex(c => !(c.flags & 1));
+  if (idx === -1) return;
+  draftCfgV2.combos[idx] = { pin_mask: 0x000C, hold_ms: 1500, flags: 7, act: actSys(1) };
+  editingCombo = idx; setDirty(true); renderCombos(); renderButtons(); updateHexPreview();
+}
+function removeCombo(i) {
+  draftCfgV2.combos[i] = { pin_mask: 0, hold_ms: 0, flags: 0, act: actNone() };
+  if (editingCombo === i) editingCombo = -1;
+  setDirty(true); renderCombos(); renderButtons(); updateHexPreview();
+}
+
+/* POWER & SPEED */
+function renderPower() {
+  const isV2 = uiProto === 2;
+  document.getElementById("power-v2-wrap").style.display = isV2 ? "flex" : "none";
+  document.getElementById("power-v1-wrap").style.display = isV2 ? "none" : "block";
+  if (!isV2) {
+    document.getElementById("inp-idle-sec").value = draftCfgV1.idle_sleep_sec;
+    document.getElementById("inp-disconn-sec").value = draftCfgV1.disconn_sleep_sec;
+    document.getElementById("chk-wake-send").checked = !!draftCfgV1.wake_and_send;
+    document.getElementById("rng-tx").value = draftCfgV1.tx_power;
+    document.getElementById("lbl-tx").textContent = `${draftCfgV1.tx_power} / 10`;
+    return;
+  }
+  const pw = draftCfgV2.pwr;
+  document.getElementById("v2-idle-min").value = Math.round(pw.idle_sleep_sec / 60);
+  document.getElementById("v2-disc-min").value = Math.round(pw.disconn_sleep_sec / 60);
+  document.getElementById("v2-wake-send").checked = !!pw.wake_and_send;
+  document.getElementById("v2-layer-leds").checked = !!(pw.global_flags & (1 << 4));
+  document.getElementById("v2-gf-instant").checked = !(pw.global_flags & (1 << 5));
+  document.getElementById("v2-gf-fastclick").checked = !(pw.global_flags & (1 << 6));
+  document.getElementById("v2-gf-usbhid").checked = !(pw.global_flags & (1 << 7));
+  document.getElementById("v2-rng-tx").value = pw.tx_power;
+  document.getElementById("v2-lbl-tx").textContent = `${pw.tx_power} / 10`;
+  document.getElementById("simple-led-grid").innerHTML = LFLAG_DEFS.slice(0, 7).map(f =>
+    `<div class="chip ${(pw.led_flags & (1 << f.bit)) ? "on" : ""}" style="text-align:center;padding:8px 6px;" onclick="draftCfgV2.pwr.led_flags^=(1<<${f.bit});setDirty(true);renderPower();updateHexPreview();">${f.label}</div>`
+  ).join("");
+  const q = draftCfgV2.qdec;
+  document.getElementById("chk-qdec-en").checked = !!q.enable;
+  document.getElementById("qdec-body").style.display = q.enable ? "block" : "none";
+  if (q.enable) {
+    document.getElementById("chk-qdec-inv").checked = !!q.invert_dir;
+    document.getElementById("sel-qdec-steps").value = [1, 2, 4].includes(q.steps_per_detent) ? q.steps_per_detent : 4;
+    const opts = PIN_META.map(p => `<option value="${p.idx}">${p.short}</option>`).join("");
+    document.getElementById("sel-qdec-a").innerHTML = opts;
+    document.getElementById("sel-qdec-b").innerHTML = opts;
+    document.getElementById("sel-qdec-a").value = q.pin_a;
+    document.getElementById("sel-qdec-b").value = q.pin_b;
+    document.getElementById("qdec-actions-wrap").innerHTML =
+      buildActionCard("Turn Clockwise", q.cw_act, "mutQdecAct", "'cw_act'") +
+      buildActionCard("Turn Counter-Clockwise", q.ccw_act, "mutQdecAct", "'ccw_act'");
+  }
+}
+function toggleGlobalFlag(bit, on) {
+  if (on) draftCfgV2.pwr.global_flags |= (1 << bit); else draftCfgV2.pwr.global_flags &= ~(1 << bit);
+  setDirty(true); renderPower(); renderButtons(); renderAdvanced(); updateHexPreview();
+}
+function syncSleepMinutes() {
+  draftCfgV2.pwr.idle_sleep_sec = Math.max(0, Math.min(65535, Math.round((Number(document.getElementById("v2-idle-min").value) || 0) * 60)));
+  draftCfgV2.pwr.disconn_sleep_sec = Math.max(0, Math.min(65535, Math.round((Number(document.getElementById("v2-disc-min").value) || 0) * 60)));
+  setDirty(true); updateHexPreview();
+}
+function setIdleMin(m) { draftCfgV2.pwr.idle_sleep_sec = m * 60; setDirty(true); renderPower(); updateHexPreview(); }
+function setDiscMin(m) { draftCfgV2.pwr.disconn_sleep_sec = m * 60; setDirty(true); renderPower(); updateHexPreview(); }
+function syncPowerSimpleV2() {
+  draftCfgV2.pwr.wake_and_send = document.getElementById("v2-wake-send").checked ? 1 : 0;
+  if (document.getElementById("v2-layer-leds").checked) draftCfgV2.pwr.global_flags |= (1 << 4);
+  else draftCfgV2.pwr.global_flags &= ~(1 << 4);
+  draftCfgV2.pwr.tx_power = Number(document.getElementById("v2-rng-tx").value) || 0;
+  document.getElementById("v2-lbl-tx").textContent = `${draftCfgV2.pwr.tx_power} / 10`;
+  setDirty(true); renderAdvanced(); updateHexPreview();
+}
+function syncQdecToggle() { draftCfgV2.qdec.enable = document.getElementById("chk-qdec-en").checked ? 1 : 0; setDirty(true); renderPower(); updateHexPreview(); }
+function syncQdecFields() {
+  draftCfgV2.qdec.pin_a = Number(document.getElementById("sel-qdec-a").value);
+  draftCfgV2.qdec.pin_b = Number(document.getElementById("sel-qdec-b").value);
+  draftCfgV2.qdec.steps_per_detent = Number(document.getElementById("sel-qdec-steps").value);
+  draftCfgV2.qdec.invert_dir = document.getElementById("chk-qdec-inv").checked ? 1 : 0;
+  setDirty(true); updateHexPreview();
+}
+function syncPowerV1() {
+  draftCfgV1.idle_sleep_sec = Math.max(0, Number(document.getElementById("inp-idle-sec").value) || 0);
+  draftCfgV1.disconn_sleep_sec = Math.max(0, Number(document.getElementById("inp-disconn-sec").value) || 0);
+  draftCfgV1.wake_and_send = document.getElementById("chk-wake-send").checked ? 1 : 0;
+  draftCfgV1.tx_power = Number(document.getElementById("rng-tx").value) || 0;
+  document.getElementById("lbl-tx").textContent = `${draftCfgV1.tx_power} / 10`;
+  setDirty(true); updateHexPreview();
+}
+
+/* HARDWARE & DEBUG */
+function updateLiveDotsOnly() {
+  const gl = appState?.gpio_live || {};
+  const mask = gl.pin_mask || 0;
+  for (let i = 0; i < 12; i++) {
+    const dot = document.getElementById("pin-dot-" + i);
+    if (dot) dot.classList.toggle("high", !!(mask & (1 << i)));
+  }
+  document.getElementById("live-layer-pill").textContent = gl.active_layer !== undefined ? `Layer: ${gl.active_layer + 1}` : "Layer: —";
+  document.getElementById("live-combo-pill").textContent = gl.active_combos !== undefined ? `Combos: ${hex2(gl.active_combos)}` : "Combos: —";
+}
+function renderAdvanced() {
+  const isV2 = uiProto === 2;
+  const canLive = !!(appState?.connected && appState?.proto === 2);
+  const dis = isV2 ? "" : "disabled";
+  const tb = document.getElementById("gpio-tbody"); tb.innerHTML = "";
+  for (let i = 0; i < 12; i++) {
+    const p = draftCfgV2.pins[i];
+    const mOpts = PIN_MODES.map(([v, l]) => `<option value="${v}" ${p.mode === v ? "selected" : ""}>${l}</option>`).join("");
+    const pOpts = PULL_MODES.map(([v, l]) => `<option value="${v}" ${p.pull === v ? "selected" : ""}>${l}</option>`).join("");
+    const fChips = PFLAG_DEFS.map(f => `<div class="chip ${(p.flags & (1 << f.bit)) ? "on" : ""}" title="${f.tip}" style="padding:3px 6px;font-size:10px;" onclick="if(uiProto===2){draftCfgV2.pins[${i}].flags^=(1<<${f.bit});setDirty(true);renderAdvanced();updateHexPreview();}">${f.label}</div>`).join("");
+    const usbLock = (i === 9 || i === 10) && (draftCfgV2.pwr.global_flags & 0x08);
+    const outDis = (!canLive || usbLock) ? "disabled" : "";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="mono" style="color:var(--muted);">${i}</td>
+      <td><b class="mono">${PIN_META[i].short}</b><div class="mono" style="font-size:9.5px;color:var(--muted);">${PIN_META[i].pin}</div></td>
+      <td><select ${dis} onchange="draftCfgV2.pins[${i}].mode=Number(this.value);setDirty(true);updateHexPreview();">${mOpts}</select></td>
+      <td><select ${dis} onchange="draftCfgV2.pins[${i}].pull=Number(this.value);setDirty(true);updateHexPreview();">${pOpts}</select></td>
+      <td><div class="chip-row">${fChips}</div></td>
+      <td style="text-align:center;"><span class="live-dot" id="pin-dot-${i}"></span></td>
+      <td><div style="display:flex;gap:4px;"><button class="btn btn-xs" ${outDis} onclick="setGpioOut(${i},1)">H</button><button class="btn btn-xs" ${outDis} onclick="setGpioOut(${i},0)">L</button></div></td>`;
+    tb.appendChild(tr);
+  }
+  updateLiveDotsOnly();
+
+  const pw = draftCfgV2.pwr;
+  document.getElementById("adv-cfg-sec").value = pw.cfg_mode_timeout_sec;
+  document.getElementById("adv-low-bat").value = pw.low_bat_mv;
+  document.getElementById("adv-combo-poll").value = pw.combo_poll_ms;
+  document.getElementById("adv-led-search").value = pw.led_search_ms;
+  document.getElementById("adv-led-cfg").value = pw.led_cfg_ms;
+  document.getElementById("adv-led-hd-chip").classList.toggle("on", !!(pw.led_flags & (1 << 7)));
+  document.getElementById("adv-gflags-hex").textContent = hex2(pw.global_flags);
+  document.getElementById("adv-gflags-list").innerHTML = GFLAG_DEFS.map(f => {
+    const on = !!(pw.global_flags & (1 << f.bit));
+    return `<div class="flag-card">
+      <div>
+        <div><span class="fc-name">${f.label}</span><span class="fc-bit">BIT(${f.bit})</span></div>
+        <div class="fc-desc">${f.desc}</div>
+      </div>
+      <label class="switch"><input type="checkbox" ${on ? "checked" : ""} onchange="toggleGlobalFlag(${f.bit}, this.checked)" /><span class="slider"></span></label>
+    </div>`;
+  }).join("");
+
+  document.getElementById("seg-v2").classList.toggle("active", uiProto === 2);
+  document.getElementById("seg-v1").classList.toggle("active", uiProto === 1);
+}
+function syncAdvTimings() {
+  draftCfgV2.pwr.cfg_mode_timeout_sec = Math.max(30, Number(document.getElementById("adv-cfg-sec").value) || 180);
+  draftCfgV2.pwr.low_bat_mv = Math.max(3000, Math.min(4100, Number(document.getElementById("adv-low-bat").value) || 3500));
+  draftCfgV2.pwr.combo_poll_ms = Math.max(20, Math.min(200, Number(document.getElementById("adv-combo-poll").value) || 50));
+  draftCfgV2.pwr.led_search_ms = Math.max(250, Number(document.getElementById("adv-led-search").value) || 2000);
+  draftCfgV2.pwr.led_cfg_ms = Math.max(250, Number(document.getElementById("adv-led-cfg").value) || 2500);
+  setDirty(true); updateHexPreview();
+}
+
+function crc16ccitt(bytes) {
+  let crc = 0xFFFF;
+  for (const b of bytes) {
+    crc ^= (b << 8);
+    for (let i = 0; i < 8; i++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc;
+}
+function updateHexPreview() {
+  const b = [];
+  const u32 = n => b.push(n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF, (n >> 24) & 0xFF);
+  const u16 = n => b.push(n & 0xFF, (n >> 8) & 0xFF);
+  if (uiProto === 2) {
+    u32(0x4A364332); b.push(2);
+    draftCfgV2.pins.forEach(p => b.push(p.mode & 0xFF, p.pull & 0xFF, p.flags & 0xFF));
+    draftCfgV2.keys.forEach(l => l.forEach(k => ["short","long","double","triple"].forEach(s => {
+      const a = k[s] || actNone(); b.push(a.type & 0xFF, a.mod & 0xFF, a.code & 0xFF);
+    })));
+    draftCfgV2.combos.forEach(c => { u16(c.pin_mask); u16(c.hold_ms); b.push(c.flags & 0xFF, c.act.type & 0xFF, c.act.mod & 0xFF, c.act.code & 0xFF); });
+    const q = draftCfgV2.qdec;
+    b.push(q.enable ? 1 : 0, q.pin_a & 0xFF, q.pin_b & 0xFF, q.steps_per_detent & 0xFF, q.invert_dir ? 1 : 0,
+      q.cw_act.type & 0xFF, q.cw_act.mod & 0xFF, q.cw_act.code & 0xFF,
+      q.ccw_act.type & 0xFF, q.ccw_act.mod & 0xFF, q.ccw_act.code & 0xFF);
+    const pw = draftCfgV2.pwr;
+    u16(pw.idle_sleep_sec); u16(pw.disconn_sleep_sec); u16(pw.cfg_mode_timeout_sec);
+    u16(pw.low_bat_mv); u16(pw.led_search_ms); u16(pw.led_cfg_ms);
+    b.push(pw.combo_poll_ms & 0xFF, pw.wake_and_send ? 1 : 0, pw.tx_power & 0xFF, pw.led_flags & 0xFF, pw.global_flags & 0xFF);
+    const crc = crc16ccitt(b); u16(crc);
+    document.getElementById("hex-title").textContent = `Raw Packet Preview (${b.length} B // J6C2 // CRC16 ${hex4(crc)})`;
+  } else {
+    u32(0x4A364346); b.push(1);
+    draftCfgV1.short_key.forEach(x => b.push(x & 0xFF)); draftCfgV1.short_mod.forEach(x => b.push(x & 0xFF));
+    draftCfgV1.long_key.forEach(x => b.push(x & 0xFF));  draftCfgV1.long_mod.forEach(x => b.push(x & 0xFF));
+    u16(draftCfgV1.idle_sleep_sec); u16(draftCfgV1.disconn_sleep_sec);
+    b.push(draftCfgV1.wake_and_send ? 1 : 0, draftCfgV1.tx_power & 0xFF, draftCfgV1.flags & 0xFF, draftCfgV1.reserved & 0xFF);
+    const crc = crc16ccitt(b); u16(crc);
+    document.getElementById("hex-title").textContent = `Raw Packet Preview (${b.length} B // J6CF // CRC16 ${hex4(crc)})`;
+  }
+  document.getElementById("hex-dump").textContent = b.map(x => x.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+}
+
+function renderAll() { renderButtons(); renderCombos(); renderPower(); renderAdvanced(); }
+
+/* API HELPERS */
+async function api(path, body = null) {
+  const opts = body === null ? { method: "GET" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  const j = await res.json().catch(() => ({ ok: false, error: "Invalid server response" }));
+  if (!res.ok || j.ok === false) {
+    const msg = j.error || `HTTP ${res.status}`;
+    toast(msg, "bad");
+    throw new Error(msg);
+  }
+  return j;
+}
+
+async function doScan() {
+  const btn = document.getElementById("btn-scan");
+  btn.disabled = true; btn.textContent = "Scanning...";
+  try {
+    const j = await api("/api/scan", { timeout: 6 });
+    renderState(j.state, false);
+    toast(`Found ${j.devices.length} device(s).`);
+  } catch (_) {}
+  finally { btn.disabled = false; btn.textContent = "Scan"; }
+}
+async function doConnect(address) {
+  try {
+    const j = await api("/api/connect", { address });
+    renderState(j.state, true);
+    toast(`Connected to ${j.state.device_name}`);
+  } catch (_) {}
+}
+async function doDisconnect() {
+  try { const j = await api("/api/disconnect", {}); renderState(j.state, false); toast("Disconnected."); } catch (_) {}
+}
+async function doRefresh() {
+  try { const j = await api("/api/refresh", {}); renderState(j.state, true); toast("Refreshed from remote."); } catch (_) {}
+}
+async function doSaveCfg() {
+  const cfg = uiProto === 2 ? draftCfgV2 : draftCfgV1;
+  try {
+    const j = await api("/api/set_cfg", cfg);
+    setDirty(false);
+    renderState(j.state, true);
+    toast("Saved to remote VM flash & applied live!");
+  } catch (_) {}
+}
+async function doResetCfg() {
+  if (!confirm("Restore factory default buttons & settings on the remote?")) return;
+  try {
+    const j = await api("/api/reset_cfg", {});
+    setDirty(false);
+    renderState(j.state, true);
+    toast("Defaults restored.");
+  } catch (_) {}
+}
+async function sendCtrl(action, msg) {
+  if (msg && !confirm(msg)) return;
+  try { await api("/api/ctrl", { action }); toast("Command sent."); } catch (_) {}
+}
+async function saveDevName() {
+  const name = document.getElementById("inp-dev-name").value.trim();
+  try {
+    const j = await api("/api/name", { name });
+    lastSyncedNameKey = "";
+    renderState(j.state, false);
+    toast(`Renamed to "${j.state.device_name}"`);
+  } catch (_) {}
+}
+async function resetDevName() {
+  try {
+    const j = await api("/api/name", { name: "" });
+    lastSyncedNameKey = "";
+    renderState(j.state, false);
+    toast("Name reset to default.");
+  } catch (_) {}
+}
+async function doSaveTuning(reset) {
+  try {
+    const body = reset ? { reset: true } : {
+      debounce_ms: Number(document.getElementById("v2-tune-debounce").value) || 10,
+      multiclick_ms: Number(document.getElementById("v2-tune-multiclick").value) || 200,
+      long_press_ms: Number(document.getElementById("v2-tune-long").value) || 750,
+      hold_repeat_ms: Number(document.getElementById("v2-tune-repeat").value) || 150,
+    };
+    const j = await api("/api/tuning", body);
+    lastSyncedTuningKey = "";
+    renderState(j.state, false);
+    toast(reset ? "Timing reset to defaults." : "Input timing saved & applied live!");
+  } catch (_) {}
+}
+async function setGpioOut(pinIdx, level) {
+  try {
+    const j = await api("/api/gpio/set", { pin_idx: pinIdx, level });
+    appState = j.state; updateLiveDotsOnly();
+    toast(`${PIN_META[pinIdx].short} → ${level ? "HIGH" : "LOW"}`);
+  } catch (_) {}
+}
+function toggleLivePoll() {
+  const btn = document.getElementById("btn-live-poll");
+  if (livePollTimer) {
+    clearInterval(livePollTimer); livePollTimer = null;
+    btn.textContent = "Start Live Monitor"; btn.classList.remove("btn-ok");
+  } else {
+    livePollTimer = setInterval(async () => {
+      if (!appState?.connected || appState?.proto !== 2 || appState?.busy) { toggleLivePoll(); return; }
+      try {
+        const res = await fetch("/api/gpio/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const j = await res.json();
+        if (j.ok) { appState = j.state; updateLiveDotsOnly(); }
+      } catch (_) {}
+    }, 500);
+    btn.textContent = "Stop Live Monitor"; btn.classList.add("btn-ok");
+  }
+}
+async function pickOtaFile() {
+  try { const j = await api("/api/ota/pick", {}); renderState(j.state, false); } catch (_) {}
+}
+async function startOta() {
+  if (!confirm("Flash selected firmware .bin to the connected remote now?")) return;
+  try { const j = await api("/api/ota/flash", {}); renderState(j.state, false); toast("OTA update started!"); } catch (_) {}
+}
+async function saveProfile() {
+  const name = document.getElementById("inp-profile-name").value.trim();
+  if (!name) { toast("Enter a profile name first.", "bad"); return; }
+  const cfg = uiProto === 2 ? draftCfgV2 : draftCfgV1;
+  try {
+    const j = await api("/api/profiles/save", { name, data: cfg });
+    document.getElementById("inp-profile-name").value = "";
+    lastProfilesJson = "";
+    renderState(j.state, false);
+    toast(`Saved profile "${name}"`);
+  } catch (_) {}
+}
+async function loadProfile(name) {
+  try {
+    const j = await api("/api/profiles/load", { name });
+    const c = j.data || j.cfg;
+    if (c.version === 2) { uiProto = 2; draftCfgV2 = deepClone(c); }
+    else { uiProto = 1; draftCfgV1 = deepClone(c); }
+    setDirty(true); renderAll();
+    toast(`Loaded "${name}" — click Save to Remote to apply.`);
+  } catch (_) {}
+}
+async function deleteProfile(name) {
+  if (!confirm(`Delete profile "${name}"?`)) return;
+  try {
+    const j = await api("/api/profiles/delete", { name });
+    lastProfilesJson = "";
+    renderState(j.state, false);
+  } catch (_) {}
+}
+
+function renderState(st, forceCfg = false) {
+  appState = st;
+
+  const connPill = document.getElementById("pill-conn");
+  const connTxt = document.getElementById("conn-txt");
+  if (st.connected) { connPill.className = "pill ok"; connTxt.textContent = st.device_name; }
+  else if (st.scanning) { connPill.className = "pill warn"; connTxt.textContent = "Scanning..."; }
+  else { connPill.className = "pill"; connTxt.textContent = "Disconnected"; }
+
+  document.getElementById("pill-fw").textContent = st.info?.version ? `FW: v${st.info.version}` : "FW: —";
+  const batPill = document.getElementById("pill-bat");
+  if (st.info?.vbat_mv) {
+    const v = st.info.vbat_mv;
+    batPill.textContent = `BAT: ${(v / 1000).toFixed(2)}V (${st.info.vbat_pct}%)`;
+    batPill.className = "pill " + (v >= 3700 ? "ok" : v >= 3500 ? "warn" : "bad");
+  } else { batPill.textContent = "BAT: —"; batPill.className = "pill"; }
+
+  document.getElementById("seg-v2").disabled = st.connected;
+  document.getElementById("seg-v1").disabled = st.connected;
+
+  const devKey = JSON.stringify([st.connected, st.device_address, st.devices]);
+  if (devKey !== lastDevicesJson) {
+    lastDevicesJson = devKey;
+    const dl = document.getElementById("device-list");
+    dl.innerHTML = st.devices.length
+      ? st.devices.map(d => {
+          const isConn = st.connected && d.address.toLowerCase() === st.device_address.toLowerCase();
+          return `<div class="dev-item ${isConn ? "connected" : ""}" onclick="doConnect('${d.address}')">
+            <div class="dev-name"><span>${d.name}</span>${isConn ? '<span style="color:var(--accent);">●</span>' : ""}</div>
+            <div class="dev-meta">${d.transport === "usb" ? "USB HID (Wired)" : `${d.address} • ${d.rssi} dBm`}</div>
+          </div>`;
+        }).join("")
+      : `<div style="font-size:11px;color:var(--muted);padding:4px 2px;">Click Scan to find your remote.</div>`;
+  }
+
+  const en = st.connected && !st.busy;
+  ["btn-refresh","btn-disc","btn-save-global","btn-reset-global","ctrl-1","ctrl-2","ctrl-3","ctrl-4"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.disabled = !en;
+  });
+  document.getElementById("btn-live-poll").disabled = !(st.connected && st.proto === 2);
+
+  const connKey = st.connected ? `${st.device_address}|${st.proto}|${st.info?.version}` : "";
+  if ((forceCfg || connKey !== lastConnKey) && st.connected && st.cfg && Object.keys(st.cfg).length) {
+    lastConnKey = connKey;
+    uiProto = st.proto || 2;
+    if (uiProto === 2) draftCfgV2 = deepClone(st.cfg); else draftCfgV1 = deepClone(st.cfg);
+    setDirty(false);
+    renderAll();
+  } else if (!st.connected && lastConnKey !== "") {
+    lastConnKey = "";
+  } else if (st.connected && st.proto === 2) {
+    updateLiveDotsOnly();
+  }
+
+  const nameKey = st.connected ? `${st.device_address}|${st.device_name}` : "";
+  const nameInp = document.getElementById("inp-dev-name");
+  if (nameKey !== lastSyncedNameKey && document.activeElement !== nameInp) {
+    lastSyncedNameKey = nameKey;
+    nameInp.value = st.connected ? (st.device_name || "KandleClack") : "";
+  }
+  const canV2 = en && st.proto === 2;
+  document.getElementById("btn-save-name").disabled = !canV2;
+  document.getElementById("btn-reset-name").disabled = !canV2;
+
+  const tn = st.tuning;
+  const tuneKey = st.connected && tn ? `${st.device_address}|${JSON.stringify(tn)}` : "";
+  const tuneIds = ["v2-tune-debounce","v2-tune-multiclick","v2-tune-long","v2-tune-repeat"];
+  const tuneFocused = tuneIds.some(id => document.activeElement === document.getElementById(id));
+  if (tuneKey !== lastSyncedTuningKey && !tuneFocused && tn) {
+    lastSyncedTuningKey = tuneKey;
+    document.getElementById("v2-tune-debounce").value = tn.debounce_ms;
+    document.getElementById("v2-tune-multiclick").value = tn.multiclick_ms;
+    document.getElementById("v2-tune-long").value = tn.long_press_ms;
+    document.getElementById("v2-tune-repeat").value = tn.hold_repeat_ms;
+  }
+  document.getElementById("btn-save-tuning").disabled = !canV2;
+  document.getElementById("btn-reset-tuning").disabled = !canV2;
+
+  const wk = st.info?.wake_key;
+  document.getElementById("lbl-wake-key").textContent = wk !== undefined ? `Last wake: ${wk < 7 ? PIN_META[wk].short : "Power / Boot"}` : "Last wake: —";
+
+  const f = st.ota?.file;
+  if (f?.exists) {
+    const max = st.info?.ota_max ? ` / max ${st.info.ota_max.toLocaleString()} B` : "";
+    document.getElementById("ota-file-meta").textContent = `${f.name} — ${f.size.toLocaleString()} B${max} • CRC32 ${f.crc32.toString(16).toUpperCase().padStart(8,"0")}`;
+  } else {
+    document.getElementById("ota-file-meta").textContent = "No file selected";
+  }
+  const guard = document.getElementById("ota-guard-badge");
+  const batOk = st.connected && (st.info?.vbat_mv || 0) >= 3500;
+  if (!st.connected) { guard.className = "badge badge-warn"; guard.textContent = "Connect remote first"; }
+  else if (!batOk) { guard.className = "badge badge-bad"; guard.textContent = "Battery < 3.50V"; }
+  else { guard.className = "badge"; guard.textContent = "Ready to flash"; }
+
+  const otaBusy = ["uploading","verifying","applying"].includes(st.ota?.state);
+  document.getElementById("btn-ota-flash").disabled = !(en && batOk && f?.exists && !otaBusy);
+  const pct = st.ota?.total ? (st.ota.done / st.ota.total) * 100 : (st.ota?.state === "done" ? 100 : 0);
+  document.getElementById("ota-bar").style.width = pct.toFixed(1) + "%";
+  document.getElementById("ota-pct-txt").textContent = pct.toFixed(1) + "%";
+  document.getElementById("ota-status-txt").textContent = (st.ota?.state || "idle").toUpperCase() + (st.ota?.error ? " — " + st.ota.error : "");
+
+  const pKey = JSON.stringify(st.profiles || []);
+  if (pKey !== lastProfilesJson) {
+    lastProfilesJson = pKey;
+    const pl = document.getElementById("profiles-list");
+    pl.innerHTML = (st.profiles || []).length
+      ? st.profiles.map(n => `<div class="pill" style="gap:8px;padding:5px 8px;">
+          <b style="color:var(--text);">${n}</b>
+          <button class="btn btn-xs btn-primary" onclick="loadProfile('${n}')">Load</button>
+          <button class="btn btn-xs btn-danger" onclick="deleteProfile('${n}')">×</button>
+        </div>`).join("")
+      : `<div style="font-size:12px;color:var(--muted);">No saved profiles yet.</div>`;
+  }
+
+  if ((st.logs || []).length !== lastLogCount) {
+    lastLogCount = st.logs.length;
+    const lb = document.getElementById("log-box");
+    lb.textContent = st.logs.join("\n");
+    lb.scrollTop = lb.scrollHeight;
+  }
+}
+
+// Drag & Drop OTA
+const dz = document.getElementById("dropzone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+dz.addEventListener("drop", async e => {
+  e.preventDefault(); dz.classList.remove("drag");
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  try {
+    const res = await fetch(`/api/ota/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || "Upload failed");
+    renderState(j.state, false);
+    toast(`Loaded ${file.name}`);
+  } catch (err) { toast(err.message, "bad"); }
+});
+
+async function pollState() {
+  try { const res = await fetch("/api/state"); renderState(await res.json(), false); } catch (_) {}
+}
+
+async function apiPost(url, body = {}) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await res.json();
+  if (!res.ok || j.ok === false) throw new Error(j.error || `Request failed (${res.status})`);
+  return j;
+}
+
+// ---------------------------------------------------------------------------
+// AutoHotkey v2 Host Macros
+// ---------------------------------------------------------------------------
+let ahkLoadedOnce = false;
+let ahkStatus = null;
+let ahkMacros = [];
+let ahkAudioDevices = [];
+
+const AHK_ACTIONS = [
+  ["audio_cycle", "Cycle Audio Outputs"],
+  ["mic_mute",    "Toggle Mic Mute"],
+  ["launch",      "Launch App / URL"],
+  ["command",     "Run PowerShell Command"],
+  ["text",        "Type Text Snippet"],
+  ["window",      "Window Control"],
+  ["custom_ahk",  "Custom AHK v2 Code"],
+];
+const AHK_KEY_NAMES = {
+  0x04:"a",0x05:"b",0x06:"c",0x07:"d",0x08:"e",0x09:"f",0x0A:"g",0x0B:"h",0x0C:"i",0x0D:"j",
+  0x0E:"k",0x0F:"l",0x10:"m",0x11:"n",0x12:"o",0x13:"p",0x14:"q",0x15:"r",0x16:"s",0x17:"t",
+  0x18:"u",0x19:"v",0x1A:"w",0x1B:"x",0x1C:"y",0x1D:"z",
+  0x1E:"1",0x1F:"2",0x20:"3",0x21:"4",0x22:"5",0x23:"6",0x24:"7",0x25:"8",0x26:"9",0x27:"0",
+  0x28:"Enter",0x29:"Escape",0x2A:"Backspace",0x2B:"Tab",0x2C:"Space",0x2D:"-",0x2E:"=",
+  0x3A:"F1",0x3B:"F2",0x3C:"F3",0x3D:"F4",0x3E:"F5",0x3F:"F6",
+  0x40:"F7",0x41:"F8",0x42:"F9",0x43:"F10",0x44:"F11",0x45:"F12",
+  0x4A:"Home",0x4B:"PgUp",0x4D:"End",0x4E:"PgDn",0x4F:"Right",0x50:"Left",0x51:"Down",0x52:"Up",
+};
+
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function ahkHotkeyText(mod, code) {
+  let p = "";
+  if (mod & 1) p += "^";
+  if (mod & 2) p += "+";
+  if (mod & 4) p += "!";
+  if (mod & 8) p += "#";
+  return p + (AHK_KEY_NAMES[code] || hex2(code));
+}
+
+async function loadAhkStatus(alsoAudio = false) {
+  try {
+    const res = await fetch("/api/ahk/status");
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || "Failed to load AHK status");
+    ahkLoadedOnce = true;
+    applyAhkStatus(j);
+    if (alsoAudio) await loadAudioDevices(false);
+  } catch (err) { toast(err.message, "bad"); }
+}
+
+async function loadAudioDevices(notify = true) {
+  try {
+    const res = await fetch("/api/ahk/audio_devices");
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || "Audio device scan failed");
+    ahkAudioDevices = j.devices || [];
+    renderAhkMacros();
+    if (notify) toast(`Found ${ahkAudioDevices.length} playback device(s)`);
+  } catch (err) {
+    if (notify) toast(err.message, "bad");
+  }
+}
+
+function applyAhkStatus(j) {
+  ahkStatus = j;
+  ahkMacros = Array.isArray(j.macros) ? deepClone(j.macros) : [];
+
+  const bi = document.getElementById("ahk-badge-install");
+  const br = document.getElementById("ahk-badge-run");
+  const btnInst = document.getElementById("btn-ahk-install");
+  const btnStart = document.getElementById("btn-ahk-start");
+  const btnStop = document.getElementById("btn-ahk-stop");
+  const chipStart = document.getElementById("ahk-chip-startup");
+  const pathLine = document.getElementById("ahk-path-line");
+  const prev = document.getElementById("ahk-script-preview");
+
+  if (j.ahk_installed) {
+    bi.className = "badge"; bi.textContent = "AHK v2 Installed";
+    btnInst.classList.remove("btn-primary");
+    btnInst.textContent = "Reinstall AHK v2";
+    btnStart.disabled = false;
+  } else {
+    bi.className = "badge badge-warn"; bi.textContent = "AHK v2 Not Installed";
+    btnInst.classList.add("btn-primary");
+    btnInst.textContent = "Install AutoHotkey v2";
+    btnStart.disabled = true;
+  }
+
+  if (j.running) {
+    br.className = "badge"; br.textContent = `Running (PID ${j.pid})`;
+    btnStop.disabled = false;
+  } else {
+    br.className = "badge badge-muted"; br.textContent = "Stopped";
+    btnStop.disabled = true;
+  }
+
+  chipStart.classList.toggle("on", !!j.startup_enabled);
+  pathLine.textContent = `Script: ${j.script_path || "—"}${j.ahk_exe ? " • Engine: " + j.ahk_exe : ""}`;
+  prev.textContent = j.script_preview || "";
+  renderAhkMacros();
+}
+
+function addAhkMacro(action) {
+  const used = new Set(ahkMacros.map(m => `${m.mod}:${m.code}`));
+  let pickCode = 0x3A;
+  for (let c = 0x3A; c <= 0x45; c++) {
+    if (!used.has(`7:${c}`)) { pickCode = c; break; }
+  }
+  const names = {
+    audio_cycle: "Cycle Audio Outputs",
+    mic_mute: "Toggle Mic Mute",
+    launch: "Launch App / URL",
+    command: "Run Command",
+    text: "Type Snippet",
+    window: "Window Control",
+    custom_ahk: "Custom AHK Macro",
+  };
+  const paramsMap = {
+    audio_cycle: { device_ids: [], show_toast: true },
+    mic_mute: { show_toast: true },
+    launch: { target: "", args: "" },
+    command: { command: "", hidden: true },
+    text: { text: "" },
+    window: { op: "always_on_top" },
+    custom_ahk: { code: 'J6Toast("Hello from Yiser-J6!")' },
+  };
+  ahkMacros.push({
+    id: "m_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    name: names[action] || "New Macro",
+    enabled: true,
+    mod: 0x07, // Ctrl+Shift+Alt
+    code: pickCode,
+    action,
+    params: paramsMap[action] || {},
+  });
+  renderAhkMacros();
+  toast("Added macro — click Save & Reload Script to apply");
+}
+
+function deleteAhkMacro(idx) {
+  ahkMacros.splice(idx, 1);
+  renderAhkMacros();
+}
+
+function toggleAhkMod(idx, bit) {
+  ahkMacros[idx].mod = (ahkMacros[idx].mod || 0) ^ (1 << bit);
+  renderAhkMacros();
+}
+
+function setAhkAction(idx, newAct) {
+  ahkMacros[idx].action = newAct;
+  ahkMacros[idx].params = ahkMacros[idx].params || {};
+  if (newAct === "audio_cycle" && !Array.isArray(ahkMacros[idx].params.device_ids)) {
+    ahkMacros[idx].params = { device_ids: [], show_toast: true };
+  } else if (newAct === "mic_mute" && ahkMacros[idx].params.show_toast === undefined) {
+    ahkMacros[idx].params.show_toast = true;
+  } else if (newAct === "window" && !ahkMacros[idx].params.op) {
+    ahkMacros[idx].params.op = "always_on_top";
+  }
+  renderAhkMacros();
+}
+
+function toggleAhkAudioDev(idx, devId) {
+  const p = ahkMacros[idx].params || (ahkMacros[idx].params = {});
+  const arr = Array.isArray(p.device_ids) ? p.device_ids : (p.device_ids = []);
+  const pos = arr.indexOf(devId);
+  if (pos >= 0) arr.splice(pos, 1); else arr.push(devId);
+  renderAhkMacros();
+}
+
+async function testCycleAudio(idx) {
+  const ids = ahkMacros[idx]?.params?.device_ids || [];
+  try {
+    const j = await apiPost("/api/ahk/test_audio", { device_ids: ids });
+    if (Array.isArray(j.devices)) ahkAudioDevices = j.devices;
+    renderAhkMacros();
+    toast(`Switched audio → ${j.switched_to.name}`);
+  } catch (err) { toast(err.message, "bad"); }
+}
+
+function bindMacroToBoard(idx) {
+  const m = ahkMacros[idx];
+  if (!m) return;
+  if (uiProto !== 2) {
+    toast("Switch to v2.0 firmware mode to bind macros to buttons.", "warn");
+    return;
+  }
+  const btnIdx = Number(document.getElementById(`ahk-bind-btn-${idx}`).value);
+  const layerIdx = Number(document.getElementById(`ahk-bind-layer-${idx}`).value);
+  const press = document.getElementById(`ahk-bind-press-${idx}`).value;
+  draftCfgV2.keys[layerIdx][btnIdx][press] = {
+    type: 1,
+    mod: (m.mod || 0) & 0x0F,
+    code: (m.code || 0) & 0xFF,
+  };
+  selectedLayer = layerIdx;
+  selectedIdx = btnIdx;
+  setDirty(true);
+  renderButtons();
+  updateHexPreview();
+  const pressLbl = press.charAt(0).toUpperCase() + press.slice(1);
+  toast(`Bound ${modsLabel(m.mod)}${KEY_MAP[m.code] || hex2(m.code)} to ${PIN_META[btnIdx].short} (L${layerIdx + 1} ${pressLbl}) — click Save to Remote!`);
+}
+
+function renderAhkMacros() {
+  const box = document.getElementById("ahk-macros-list");
+  if (!box) return;
+  if (!ahkMacros.length) {
+    box.innerHTML = `<div style="font-size:12px;color:var(--muted);">No macros yet. Click <b>+ Audio Cycle</b> or another template above to add one.</div>`;
+    return;
+  }
+  box.innerHTML = ahkMacros.map((m, idx) => {
+    const modChips = MODS.map(md =>
+      `<div class="chip ${(m.mod & (1 << md.bit)) ? "on" : ""}" onclick="toggleAhkMod(${idx},${md.bit})">${md.label}</div>`
+    ).join("");
+    const keyOpts = HID_KEYS.filter(([v]) => v !== 0).map(([v, l]) =>
+      `<option value="${v}" ${m.code === v ? "selected" : ""}>${l}</option>`
+    ).join("");
+    const actOpts = AHK_ACTIONS.map(([v, l]) =>
+      `<option value="${v}" ${m.action === v ? "selected" : ""}>${l}</option>`
+    ).join("");
+    const btnOpts = PIN_META.slice(0, 7).map(pm =>
+      `<option value="${pm.idx}" ${pm.idx === selectedIdx ? "selected" : ""}>${pm.short}</option>`
+    ).join("");
+
+    const p = m.params || {};
+    let detail = "";
+    if (m.action === "audio_cycle") {
+      const sel = new Set(p.device_ids || []);
+      const devList = ahkAudioDevices.length
+        ? ahkAudioDevices.map(d => {
+            const on = sel.has(d.id);
+            return `<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${on ? "var(--accent)" : "var(--border)"};background:${on ? "var(--accent-soft)" : "var(--surface)"};border-radius:7px;cursor:pointer;">
+              <input type="checkbox" ${on ? "checked" : ""} onchange="toggleAhkAudioDev(${idx}, ${JSON.stringify(d.id).replace(/"/g,"&quot;")})" />
+              <span style="flex:1;font-size:12px;">${escHtml(d.name)}</span>
+              ${d.is_default ? `<span class="badge">Current</span>` : ""}
+            </label>`;
+          }).join("")
+        : `<div style="font-size:11.5px;color:var(--muted);">No playback devices loaded yet — click <b>Refresh Devices</b>.</div>`;
+      detail = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:11.5px;color:var(--muted);">Check the outputs to cycle through (leave all unchecked to cycle <b>all active</b> outputs):</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-xs" onclick="loadAudioDevices(true)">Refresh Devices</button>
+            <button class="btn btn-xs btn-primary" onclick="testCycleAudio(${idx})">Test Switch Now</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">${devList}</div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" ${p.show_toast !== false ? "checked" : ""} onchange="ahkMacros[${idx}].params.show_toast=this.checked" />
+          Show on-screen toast notification when switching
+        </label>`;
+    } else if (m.action === "mic_mute") {
+      detail = `<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" ${p.show_toast !== false ? "checked" : ""} onchange="ahkMacros[${idx}].params.show_toast=this.checked" />
+        Show on-screen toast notification (Muted / Live)
+      </label>`;
+    } else if (m.action === "launch") {
+      detail = `<div class="grid-2">
+        <div class="field"><label>Program Path or URL</label>
+          <input type="text" value="${escHtml(p.target || "")}" placeholder="e.g. spotify.exe or https://example.com" oninput="ahkMacros[${idx}].params.target=this.value" />
+        </div>
+        <div class="field"><label>Optional Arguments</label>
+          <input type="text" value="${escHtml(p.args || "")}" placeholder="optional flags" oninput="ahkMacros[${idx}].params.args=this.value" />
+        </div>
+      </div>`;
+    } else if (m.action === "command") {
+      detail = `<div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field"><label>PowerShell Command</label>
+          <input type="text" class="mono" value="${escHtml(p.command || "")}" placeholder="e.g. Start-Process calc.exe" oninput="ahkMacros[${idx}].params.command=this.value" />
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" ${p.hidden !== false ? "checked" : ""} onchange="ahkMacros[${idx}].params.hidden=this.checked" />
+          Run hidden (no flashing console window)
+        </label>
+      </div>`;
+    } else if (m.action === "text") {
+      detail = `<div class="field"><label>Text to Type</label>
+        <input type="text" value="${escHtml(p.text || "")}" placeholder="Snippet typed cleanly via SendText" oninput="ahkMacros[${idx}].params.text=this.value" />
+      </div>`;
+    } else if (m.action === "window") {
+      const ops = [["always_on_top","Toggle Always on Top"],["minimize","Minimize Active Window"],["maximize_toggle","Maximize / Restore Active Window"],["close","Close Active Window"]];
+      detail = `<div class="field" style="max-width:300px;"><label>Window Action</label>
+        <select onchange="ahkMacros[${idx}].params.op=this.value">
+          ${ops.map(([v, l]) => `<option value="${v}" ${(p.op || "always_on_top") === v ? "selected" : ""}>${l}</option>`).join("")}
+        </select>
+      </div>`;
+    } else {
+      detail = `<div class="field"><label>AutoHotkey v2 Code</label>
+        <textarea class="mono" rows="4" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px;" oninput="ahkMacros[${idx}].params.code=this.value">${escHtml(p.code || "")}</textarea>
+      </div>`;
+    }
+
+    return `<div class="sub-box" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+          <input type="checkbox" ${m.enabled !== false ? "checked" : ""} onchange="ahkMacros[${idx}].enabled=this.checked" />
+          On
+        </label>
+        <input type="text" value="${escHtml(m.name || "")}" oninput="ahkMacros[${idx}].name=this.value" style="flex:1;min-width:180px;font-weight:600;" />
+        <span class="badge badge-muted mono">${escHtml(ahkHotkeyText(m.mod || 0, m.code || 0))}</span>
+        <button class="btn btn-xs btn-danger" onclick="deleteAhkMacro(${idx})">Delete</button>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
+        <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Trigger</span>
+        <div style="display:flex;gap:4px;">${modChips}</div>
+        <select style="width:auto;min-width:110px;" onchange="ahkMacros[${idx}].code=Number(this.value);renderAhkMacros();">${keyOpts}</select>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto;">Action:</span>
+        <select style="width:auto;min-width:180px;" onchange="setAhkAction(${idx}, this.value);">${actOpts}</select>
+      </div>
+
+      <div style="padding:2px 2px;">${detail}</div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
+        <span style="font-size:11.5px;color:var(--muted);">Bind to Yiser-J6:</span>
+        <select id="ahk-bind-btn-${idx}" style="width:auto;">${btnOpts}</select>
+        <select id="ahk-bind-layer-${idx}" style="width:auto;">
+          <option value="0" ${selectedLayer === 0 ? "selected" : ""}>Layer 1</option>
+          <option value="1" ${selectedLayer === 1 ? "selected" : ""}>Layer 2</option>
+        </select>
+        <select id="ahk-bind-press-${idx}" style="width:auto;">
+          <option value="short">Short Press</option>
+          <option value="long">Long Press</option>
+          <option value="double">Double-Click</option>
+          <option value="triple">Triple-Click</option>
+        </select>
+        <button class="btn btn-xs btn-primary" onclick="bindMacroToBoard(${idx})">Bind to Board</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function ahkSaveMacros() {
+  try {
+    const j = await apiPost("/api/ahk/save", { macros: ahkMacros });
+    applyAhkStatus(j);
+    toast(j.reloaded ? "Saved macros & reloaded AutoHotkey!" : "Saved macros & generated yiser_j6_macros.ahk");
+  } catch (err) { toast(err.message, "bad"); }
+}
+async function ahkStart() {
+  try {
+    await apiPost("/api/ahk/save", { macros: ahkMacros });
+    const j = await apiPost("/api/ahk/start", {});
+    applyAhkStatus(j);
+    toast(`AutoHotkey v2 running (PID ${j.pid})`);
+  } catch (err) { toast(err.message, "bad"); }
+}
+async function ahkStop() {
+  try {
+    const j = await apiPost("/api/ahk/stop", {});
+    applyAhkStatus(j);
+    toast("Stopped AutoHotkey v2");
+  } catch (err) { toast(err.message, "bad"); }
+}
+async function ahkToggleStartup() {
+  try {
+    const next = !(ahkStatus && ahkStatus.startup_enabled);
+    const j = await apiPost("/api/ahk/startup", { enable: next });
+    applyAhkStatus(j);
+    toast(j.startup_enabled ? "Will launch silently at Windows Startup" : "Removed from Windows Startup");
+  } catch (err) { toast(err.message, "bad"); }
+}
+async function ahkInstall() {
+  const btn = document.getElementById("btn-ahk-install");
+  btn.disabled = true; btn.textContent = "Installing…";
+  try {
+    const j = await apiPost("/api/ahk/install", {});
+    applyAhkStatus(j);
+    toast(j.install?.message || "Done", j.ahk_installed ? "ok" : "warn");
+  } catch (err) {
+    toast(err.message, "bad");
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent === "Installing…") {
+      btn.textContent = ahkStatus?.ahk_installed ? "Reinstall AHK v2" : "Install AutoHotkey v2";
+    }
+  }
+}
+async function ahkOpenFolder() {
+  try { await apiPost("/api/ahk/open_folder", {}); } catch (err) { toast(err.message, "bad"); }
+}
+
+renderAll();
+pollState();
+setInterval(pollState, 1500);
+</script>
+</body>
+</html>

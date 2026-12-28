@@ -1,3 +1,140 @@
+diff --git a/apps/common/device/key/iokey.c b/apps/common/device/key/iokey.c
+index 5ad540b..b432a0e 100644
+--- a/apps/common/device/key/iokey.c
++++ b/apps/common/device/key/iokey.c
+@@ -23,6 +23,18 @@ struct key_driver_para iokey_scan_para = {
+     .get_value 		  = io_get_key_value,
+ };
+ #else
++#ifdef CONFIG_BOARD_AC6323A_J6
++struct key_driver_para iokey_scan_para = {
++    .scan_time 	  	  = 5,				//J6: 5 ms scan (sleep-friendly sys_s_hi_timer)
++    .last_key 		  = NO_KEY,
++    .filter_time  	  = 2,				//J6: ~10-15 ms debounce (was 50 ms)
++    .long_time 		  = 150,			//750 ms long press
++    .hold_time 		  = (150 + 30),		//150 ms hold repeat
++    .click_delay_time = 40,				//200 ms multi-click window (only for multi-click keys)
++    .key_type		  = KEY_DRIVER_TYPE_IO,
++    .get_value 		  = io_get_key_value,
++};
++#else
+ //按键驱动扫描参数列表
+ struct key_driver_para iokey_scan_para = {
+     .scan_time 	  	  = 10,				//按键扫描频率, 单位: ms
+@@ -35,6 +47,7 @@ struct key_driver_para iokey_scan_para = {
+     .get_value 		  = io_get_key_value,
+ };
+ #endif
++#endif
+ 
+ #define MARK_BIT_VALUE(b, v) 		do {if ((v & (~BIT(7))) < 7) b |= BIT(v & (~BIT(7)));} while(0)
+ 
+diff --git a/apps/common/device/key/key_driver.c b/apps/common/device/key/key_driver.c
+index 3420b68..454271d 100644
+--- a/apps/common/device/key/key_driver.c
++++ b/apps/common/device/key/key_driver.c
+@@ -45,6 +45,11 @@ static volatile u8 is_key_active = 0;
+ static volatile u8 key_poweron_flag = 0;
+ 
+ extern u32 timer_get_ms(void);
++#ifdef CONFIG_BOARD_AC6323A_J6
++extern u8 j6_key_wants_multiclick(u8 key_idx);
++extern u8 j6_key_is_instant(u8 key_idx);
++extern u8 j6_key_is_instant_held(u8 key_idx);
++#endif
+ 
+ //=======================================================//
+ // 按键值重新映射函数:
+@@ -212,6 +217,13 @@ static void key_driver_scan(void *_scan_para)
+ //===== 按键消抖结束, 开始判断按键类型(单击, 双击, 长按, 多击, HOLD, (长按/HOLD)抬起)
+     if (cur_key_value != scan_para->last_key) {
+         if (cur_key_value == NO_KEY) {  //cur_key = NO_KEY; last_key = valid_key -> 按键被抬起
++#ifdef CONFIG_BOARD_AC6323A_J6
++            if (j6_key_is_instant_held(scan_para->last_key & 0x7F)) {
++                key_event = KEY_EVENT_UP;
++                key_value = scan_para->last_key;
++                goto _notify;
++            }
++#endif
+ 
+ #if MOUSE_KEY_SCAN_MODE
+             /* if (scan_para->press_cnt >= scan_para->long_time) {  //长按/HOLD状态之后被按键抬起; */
+@@ -235,6 +247,13 @@ static void key_driver_scan(void *_scan_para)
+             scan_para->click_delay_cnt = 1;  //按键等待下次连击延时开始
+         } else {  //cur_key = valid_key, last_key = NO_KEY -> 按键被按下
+             scan_para->press_cnt = 1;  //用于判断long和hold事件的计数器重新开始计时;
++#ifdef CONFIG_BOARD_AC6323A_J6
++            if (j6_key_is_instant(cur_key_value & 0x7F)) {
++                key_event = KEY_EVENT_USER;
++                key_value = cur_key_value;
++                goto _notify;
++            }
++#endif
+             if (cur_key_value != scan_para->notify_value) {  //第一次单击/连击时按下的是不同按键, 单击次数重新开始计数
+ #if TCFG_SOFTOFF_WAKEUP_KEY_DRIVER_ENABLE
+                 if ((en_key_cnt > scan_para->filter_time && en_key_cnt < scan_para->long_time) || key_wk_send_flag || nonsrc_wakeup_flag) {
+@@ -268,6 +287,13 @@ static void key_driver_scan(void *_scan_para)
+                     key_value = scan_para->notify_value;
+                     goto _notify;
+                 }
++#endif
++#ifdef CONFIG_BOARD_AC6323A_J6
++                if (!j6_key_wants_multiclick(scan_para->notify_value & 0x7F)) {
++                    key_event = KEY_EVENT_CLICK;
++                    key_value = scan_para->notify_value;
++                    goto _notify;
++                }
+ #endif
+                 if (scan_para->click_delay_cnt > scan_para->click_delay_time) { //按键被抬起后延时到
+                     //TODO: 在此可以添加任意多击事件
+diff --git a/apps/common/device/usb/device/custom_hid.c b/apps/common/device/usb/device/custom_hid.c
+index 5cf3471..6607fc2 100644
+--- a/apps/common/device/usb/device/custom_hid.c
++++ b/apps/common/device/usb/device/custom_hid.c
+@@ -142,6 +142,7 @@ static void custom_hid_endpoint_init(struct usb_device_t *usb_device, u32 itf)
+     const usb_dev usb_id = usb_device2id(usb_device);
+     //u8 *ep_buffer = usb_alloc_ep_dmabuffer(usb_id, CUSTOM_HID_EP_IN | USB_DIR_IN, MAXP_SIZE_CUSTOM_HIDIN);
+     usb_g_ep_config(usb_id, CUSTOM_HID_EP_IN | USB_DIR_IN, USB_ENDPOINT_XFER_INT, 0, custom_hid_ep_in_dma, MAXP_SIZE_CUSTOM_HIDIN);
++    usb_enable_ep(usb_id, CUSTOM_HID_EP_IN);
+ 
+     //ep_buffer = usb_alloc_ep_dmabuffer(usb_id, CUSTOM_HID_EP_OUT, MAXP_SIZE_CUSTOM_HIDOUT);
+     usb_g_set_intr_hander(usb_id, CUSTOM_HID_EP_OUT, custom_hid_rx_data);
+@@ -179,6 +180,8 @@ static u32 custom_hid_itf_hander(struct usb_device_t *usb_device, struct usb_ctr
+                 tx_payload[8] = HIBYTE(get_hid_report_desc_len(req->wIndex));
+                 break;
+             case USB_HID_DT_REPORT:
++                custom_hid_endpoint_init(usb_device, LOBYTE(req->wIndex));
++                custom_hid_info->cfg_done = 1;
+                 tx_len = get_hid_report_desc_len(req->wIndex);
+                 tx_payload = get_hid_report_desc(req->wIndex);
+                 usb_set_data_payload(usb_device, req, tx_payload, tx_len);
+diff --git a/apps/common/device/usb/device/usb_device.c b/apps/common/device/usb/device/usb_device.c
+index c053fc1..26afd16 100644
+--- a/apps/common/device/usb/device/usb_device.c
++++ b/apps/common/device/usb/device/usb_device.c
+@@ -94,6 +94,9 @@ int usb_device_mode(const usb_dev usb_id, const u32 class)
+ #if CONFIG_APP_DONGLE && (CONFIG_BT_GATT_CLIENT_NUM == 2)
+         hid_release_second(usb_id);
+ #endif
++#endif
++#if TCFG_USB_CUSTOM_HID_ENABLE
++        custom_hid_release();
+ #endif
+         usb_device_hold(usb_id);
+         return 0;
+diff --git a/apps/hid/app_main.c b/apps/hid/app_main.c
+index 96e411d..5e7df12 100644
+--- a/apps/hid/app_main.c
++++ b/apps/hid/app_main.c
+@@ -43,7 +43,7 @@ const struct task_info task_info_table[] = {
+     {"btctrler",            4,     0,   512,   256  },
+     {"btencry",             1,     0,   512,   128  },
+     {"btstack",             3,     0,   768,   256  },
+-    {"systimer",		    7,	   0,   128,   0    },
++    {"systimer",		    7,	   0,   384,   0    },
+     {"update",				1,	   0,   512,   0    },
+ #if CONFIG_APP_GAMEBOX
+     {"gamebox",             3,     0,   1024,   128 },
 diff --git a/apps/hid/board/bd19/Makefile b/apps/hid/board/bd19/Makefile
 index ebd4e04..b1f1273 100644
 --- a/apps/hid/board/bd19/Makefile
@@ -23,14 +160,14 @@ index add205d..035ff4e 100644
 --- a/apps/hid/board/bd19/board_config.h
 +++ b/apps/hid/board/bd19/board_config.h
 @@ -14,7 +14,8 @@
-  *  µ¥┐τ║ºΘàìτ╜«ΘÇëµï⌐
+  *  板级配置选择
   */
  
 -#define CONFIG_BOARD_AC632N_DEMO
 +// #define CONFIG_BOARD_AC632N_DEMO
 +#define CONFIG_BOARD_AC6323A_J6          // Yiser-J6 ring remote (custom)
  // #define CONFIG_BOARD_AC6321A_DEMO
- // #define CONFIG_BOARD_AC6321A_STAND_KEYBOARD//AC6321A+AD15Θö«τ¢ÿΘí╣τ¢«,download.batΘ£ÇΦªüΣ┐«µö╣µ╖╗σèáµëôσîàex_mcu.bin
+ // #define CONFIG_BOARD_AC6321A_STAND_KEYBOARD//AC6321A+AD15键盘项目,download.bat需要修改添加打包ex_mcu.bin
  // #define CONFIG_BOARD_AC6321A_MOUSE
 @@ -31,6 +32,7 @@
  #include "board_ac6321a_stand_keyboard_cfg.h"
@@ -41,13 +178,13 @@ index add205d..035ff4e 100644
  #include "board_ac6328b_demo_cfg.h"
  #include "board_ac6329b_demo_cfg.h"
 diff --git a/apps/hid/examples/keyboard/app_keyboard.c b/apps/hid/examples/keyboard/app_keyboard.c
-index 9359003..861985e 100644
+index 9359003..b93de92 100644
 --- a/apps/hid/examples/keyboard/app_keyboard.c
 +++ b/apps/hid/examples/keyboard/app_keyboard.c
 @@ -53,7 +53,11 @@ extern void midi_paly_test(u32 key);
  #endif/*TCFG_AUDIO_ENABLE*/
  
- //µ╡ïΦ»òµ»ÅΣ╕¬intervalΣ╕èΦíîσÅæΣ╕Çσîàµò░µì«
+ //测试每个interval上行发一包数据
 +#ifdef CONFIG_BOARD_AC6323A_J6
 +#define  HID_TEST_KEEP_SEND_EN        0//J6: no test traffic
 +#else
@@ -56,7 +193,7 @@ index 9359003..861985e 100644
  
  #define trace_run_debug_val(x)   //log_info("\n## %s: %d,  0x%04x ##\n",__FUNCTION__,__LINE__,x)
  
-@@ -104,6 +108,55 @@ static u16 g_auto_shutdown_timer = 0;
+@@ -104,6 +108,69 @@ static u16 g_auto_shutdown_timer = 0;
  static void hidkey_app_select_btmode(u8 mode);
  void hidkey_power_event_to_user(u8 event);
  //----------------------------------
@@ -88,6 +225,20 @@ index 9359003..861985e 100644
 +    0x29, 0x65,        //   Usage Maximum (101)
 +    0x81, 0x00,        //   Input (Data,Array,Abs)      key codes
 +    0xC0,              // End Collection
++
++    // Report ID 2: Consumer Control (16-bit LE usage ID array: Vol+/Vol-/Mute/Play/Next/Prev)
++    0x05, 0x0C,        // Usage Page (Consumer)
++    0x09, 0x01,        // Usage (Consumer Control)
++    0xA1, 0x01,        // Collection (Application)
++    0x85, 0x02,        //   Report ID (2)
++    0x15, 0x00,        //   Logical Minimum (0)
++    0x26, 0xFF, 0x03,  //   Logical Maximum (0x03FF)
++    0x19, 0x00,        //   Usage Minimum (0)
++    0x2A, 0xFF, 0x03,  //   Usage Maximum (0x03FF)
++    0x75, 0x10,        //   Report Size (16)
++    0x95, 0x01,        //   Report Count (1)
++    0x81, 0x00,        //   Input (Data,Array,Abs)
++    0xC0,              // End Collection
 +};
 +
 +// HID keyboard usages
@@ -112,7 +263,7 @@ index 9359003..861985e 100644
  static const u8 hidkey_report_map[] = {
      0x05, 0x0C,        // Usage Page (Consumer)
      0x09, 0x01,        // Usage (Consumer Control)
-@@ -125,6 +178,7 @@ static const u8 hidkey_report_map[] = {
+@@ -125,6 +192,7 @@ static const u8 hidkey_report_map[] = {
      0xC0,              // End Collection
      // 35 bytes
  };
@@ -120,7 +271,7 @@ index 9359003..861985e 100644
  
  // consumer key
  #define CONSUMER_VOLUME_INC             0x0001
-@@ -282,6 +336,13 @@ void hidkey_test_keep_send_init(void)
+@@ -282,6 +350,13 @@ void hidkey_test_keep_send_init(void)
   *  \note
   */
  /*************************************************************************************************/
@@ -134,7 +285,7 @@ index 9359003..861985e 100644
  static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
  {
      u16 key_msg = 0;
-@@ -421,6 +482,7 @@ static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
+@@ -421,6 +496,7 @@ static void hidkey_app_key_deal_test(u8 key_type, u8 key_value)
  #endif
      }
  }
@@ -142,16 +293,97 @@ index 9359003..861985e 100644
  
  /*************************************************************************************************/
  /*!
-@@ -595,6 +657,9 @@ static void hidkey_app_start()
+@@ -595,6 +671,10 @@ static void hidkey_app_start()
  
-     /* µîëΘö«µ╢êµü»Σ╜┐Φâ╜ */
+     /* 按键消息使能 */
      sys_key_event_enable();
 +#ifdef CONFIG_BOARD_AC6323A_J6
++    j6_usb_set_report_map(hidkey_report_map, sizeof(hidkey_report_map));
 +    j6_cfw_init();
 +#endif
  #if TCFG_SOFTOFF_WAKEUP_KEY_DRIVER_ENABLE
      set_key_wakeup_send_flag(1);
  #endif
+@@ -720,6 +800,9 @@ static int hidkey_bt_connction_status_event_handler(struct bt_event *bt)
+ #endif
+         }
+ 
++#ifdef CONFIG_BOARD_AC6323A_J6
++        j6_on_bt_ready();
++#endif
+         hidkey_app_select_btmode(HID_MODE_INIT);//
+ 
+ #if HID_TEST_KEEP_SEND_EN
+@@ -849,6 +932,11 @@ static int hidkey_event_handler(struct application *app, struct sys_event *event
+         else if ((u32)event->arg == DEVICE_EVENT_FROM_CHARGE) {
+             app_charge_event_handler(&event->u.dev);
+         }
++#endif
++#ifdef CONFIG_BOARD_AC6323A_J6
++        else if ((u32)event->arg == DEVICE_EVENT_FROM_CUSTOM) {
++            j6_usb_proto_process();
++        }
+ #endif
+         return 0;
+ 
+@@ -898,7 +986,13 @@ static void hidkey_app_select_btmode(u8 mode)
+ 
+ #if TCFG_USER_BLE_ENABLE
+         if (mode == HID_MODE_INIT) {
++#ifdef CONFIG_BOARD_AC6323A_J6
++            if (!j6_is_charge_only_mode() && !j6_usb_is_connected()) {
++                ble_module_enable(1);
++            }
++#else
+             ble_module_enable(1);
++#endif
+         }
+ #endif
+ 
+@@ -943,7 +1037,11 @@ static void hidkey_app_select_btmode(u8 mode)
+ //system check go sleep is ok
+ static u8 hidkey_app_idle_query(void)
+ {
++#ifdef CONFIG_BOARD_AC6323A_J6
++    return !is_hidkey_active && !j6_usb_is_active();
++#else
+     return !is_hidkey_active;
++#endif
+ }
+ 
+ REGISTER_LP_TARGET(app_hidkey_lp_target) = {
+diff --git a/apps/hid/examples/standard_keyboard/usb_hid_devices.c b/apps/hid/examples/standard_keyboard/usb_hid_devices.c
+index 5f297e6..90e90bd 100644
+--- a/apps/hid/examples/standard_keyboard/usb_hid_devices.c
++++ b/apps/hid/examples/standard_keyboard/usb_hid_devices.c
+@@ -16,7 +16,7 @@
+ #define LOG_CLI_ENABLE
+ #include "debug.h"
+ 
+-#if CONFIG_APP_STANDARD_KEYBOARD && TCFG_PC_ENABLE && TCFG_USB_SLAVE_USER_HID
++#if (CONFIG_APP_STANDARD_KEYBOARD || CONFIG_APP_KEYBOARD) && TCFG_PC_ENABLE && TCFG_USB_SLAVE_USER_HID
+ static const u8 sHIDDescriptor[] = {
+ 
+ //HID
+@@ -143,8 +143,10 @@ u32 hid_register(const usb_dev usb_id)
+     return 0;
+ }
+ 
++static struct usb_device_t *hid_device_hdl = NULL;
+ void hid_release(const usb_dev usb_id)
+ {
++    hid_device_hdl = NULL;
+     return ;
+ }
+ 
+@@ -174,7 +176,6 @@ static u32 hid_recv_output_report(struct usb_device_t *usb_device, struct usb_ct
+ }
+ 
+ 
+-static struct usb_device_t *hid_device_hdl = NULL;
+ static u32 hid_itf_hander(struct usb_device_t *usb_device, struct usb_ctrlrequest *req)
+ {
+     if (req == -1) {
 diff --git a/apps/hid/include/app_config.h b/apps/hid/include/app_config.h
 index 3ec537c..a8eff3c 100644
 --- a/apps/hid/include/app_config.h
@@ -171,8 +403,8 @@ index 3ec537c..a8eff3c 100644
 -#define CONFIG_DEBUG_ENABLE
 +// #define CONFIG_DEBUG_ENABLE
  
- //app case ΘÇëµï⌐,σÅ¬ΘÇë1,ΦªüΘàìτ╜«σ»╣σ║öτÜäboard_config.h
- #define CONFIG_APP_KEYBOARD                 1//hidµîëΘö« ,default case
+ //app case 选择,只选1,要配置对应的board_config.h
+ #define CONFIG_APP_KEYBOARD                 1//hid按键 ,default case
 diff --git a/apps/hid/include/app_power_manage.h b/apps/hid/include/app_power_manage.h
 index d245994..a2566b8 100644
 --- a/apps/hid/include/app_power_manage.h
@@ -186,32 +418,34 @@ index d245994..a2566b8 100644
 +#define LOW_POWER_OFF_VAL       300
 +#define LOW_POWER_WARN_VAL      320
 +#else
- #define LOW_POWER_SHUTDOWN      220  //Σ╜Äτö╡τ¢┤µÄÑσà│µ£║τö╡σÄï-µïöσç║Σ╕ìσ╝Çµ£║-σ╝Çτ¢ûΣ╕ìσ╝Çµ£║
- #define LOW_POWER_OFF_VAL   	220  //Σ╜Äτö╡σà│µ£║τö╡σÄï
- #define LOW_POWER_WARN_VAL   	240  //Σ╜Äτö╡µÅÉΘåÆτö╡σÄï
+ #define LOW_POWER_SHUTDOWN      220  //低电直接关机电压-拔出不开机-开盖不开机
+ #define LOW_POWER_OFF_VAL   	220  //低电关机电压
+ #define LOW_POWER_WARN_VAL   	240  //低电提醒电压
 +#endif
- #define LOW_POWER_WARN_TIME   	(60 * 1000)  //Σ╜Äτö╡µÅÉΘåÆµù╢Θù┤
+ #define LOW_POWER_WARN_TIME   	(60 * 1000)  //低电提醒时间
  
  #define DEVICE_EVENT_FROM_POWER		(('P' << 24) | ('O' << 16) | ('W' << 8) | '\0')
 diff --git a/apps/hid/include/user_cfg_id.h b/apps/hid/include/user_cfg_id.h
-index a7cd1e4..404a2da 100644
+index a7cd1e4..f43e3bd 100644
 --- a/apps/hid/include/user_cfg_id.h
 +++ b/apps/hid/include/user_cfg_id.h
-@@ -46,5 +46,6 @@
+@@ -46,5 +46,8 @@
  #define     CFG_AAP_MODE_BLE_ADDR            45
  #define     CFG_AAP_MODE_24G_ADDR            46
  #define     CFG_COORDINATE_ADDR              47
 +#define     CFG_J6_CFW_CONFIG                48
++#define     CFG_J6_CFW_NAME                  49
++#define     CFG_J6_CFW_TUNING                50
  
  #endif /* #ifndef _USER_CFG_ID_H_ */
 diff --git a/apps/hid/modules/bt/ble_hogp.c b/apps/hid/modules/bt/ble_hogp.c
-index cc3e83e..9604469 100644
+index cc3e83e..cff0358 100644
 --- a/apps/hid/modules/bt/ble_hogp.c
 +++ b/apps/hid/modules/bt/ble_hogp.c
 @@ -91,6 +91,18 @@ int ble_hid_timer_handle = 0;
  static uint8_t hogp_connection_update_enable = 1;
  
- //Φ┐₧µÄÑσÅéµò░Φí¿,µîëΘí║σ║ÅΣ╝ÿσàêΦ»╖µ▒é,Σ╕╗µ£║µÄÑσÅùΣ║åσ░▒Σ╕¡µ¡ó
+ //连接参数表,按顺序优先请求,主机接受了就中止
 +#ifdef CONFIG_BOARD_AC6323A_J6
 +// J6 reader-optimized: 30-50 ms interval, slave latency 35 (~1.05-1.75 s idle wakeup), 6 s timeout
 +static const struct conn_update_param_t Peripheral_Preferred_Connection_Parameters[] = {
@@ -232,7 +466,7 @@ index cc3e83e..9604469 100644
      {6,  12, 30, 600},// ios fast
  };
 +#endif
- //σà▒σÅ»τö¿τÜäσÅéµò░τ╗äµò░
+ //共可用的参数组数
  #define CONN_PARAM_TABLE_CNT      (sizeof(Peripheral_Preferred_Connection_Parameters)/sizeof(struct conn_update_param_t))
  
 @@ -430,6 +443,11 @@ static void __hogp_resume_all_ccc_enable(u8 update_request)
@@ -269,7 +503,7 @@ index cc3e83e..9604469 100644
 +        }
 +#endif
          if (8 == packet[2] && hogp_pair_info.pair_flag) {
-             //Φ╢àµù╢µû¡σ╝Ç,µ£ëΘàìσ»╣σÅæσ«ÜσÉæσ╣┐µÆ¡
+             //超时断开,有配对发定向广播
              hogp_pair_info.direct_adv_cnt = REPEAT_DIRECT_ADV_COUNT;
 @@ -521,6 +551,12 @@ static int hogp_event_packet_handler(int event, u8 *packet, u16 size, u8 *ext_pa
  
@@ -308,18 +542,19 @@ index cc3e83e..9604469 100644
          hogp_server_adv_config.adv_type = pair_reconnect_adv_type;
          memcpy(hogp_server_adv_config.direct_address_info, hogp_pair_info.peer_address_info, 7);
          if (pair_reconnect_adv_type != ADV_DIRECT_IND) {
-@@ -1337,7 +1382,9 @@ void bt_ble_init(void)
+@@ -1337,7 +1382,10 @@ void bt_ble_init(void)
      }
  #endif // TCFG_SYS_LVD_EN
  
 -#if DOUBLE_BT_SAME_NAME
 +#if defined(CONFIG_BOARD_AC6323A_J6)
-+    ble_comm_set_config_name(bt_get_local_name(), 0);
++    extern const char *j6_get_device_name(void);
++    ble_comm_set_config_name(j6_get_device_name(), 0);
 +#elif DOUBLE_BT_SAME_NAME
      ble_comm_set_config_name(bt_get_local_name(), 0);
  #else
      ble_comm_set_config_name(bt_get_local_name(), 1);
-@@ -1843,6 +1890,61 @@ void ble_server_send_test_key_num(u8 key_num)
+@@ -1843,6 +1891,61 @@ void ble_server_send_test_key_num(u8 key_num)
      }
  }
  
@@ -382,7 +617,7 @@ index cc3e83e..9604469 100644
  {
      return hogp_adv_config_set();
 diff --git a/apps/hid/modules/power/app_charge.c b/apps/hid/modules/power/app_charge.c
-index 75eb7f0..9d1d9c7 100644
+index 75eb7f0..c5fc6ac 100644
 --- a/apps/hid/modules/power/app_charge.c
 +++ b/apps/hid/modules/power/app_charge.c
 @@ -21,6 +21,10 @@
@@ -406,23 +641,17 @@ index 75eb7f0..9d1d9c7 100644
  }
  
  void ldo5v_keep_deal(void)
-@@ -49,16 +56,25 @@ void charge_full_deal(void)
+@@ -49,6 +56,9 @@ void charge_full_deal(void)
  {
      log_info("%s\n", __func__);
      charge_close();
 +#ifdef CONFIG_BOARD_AC6323A_J6
-+    j6_on_charge_state(0);
++    j6_on_charge_state(2);
 +#endif
  }
  
  void charge_close_deal(void)
- {
-     log_info("%s\n", __FUNCTION__);
-+#ifdef CONFIG_BOARD_AC6323A_J6
-+    j6_on_charge_state(0);
-+#endif
- }
- 
+@@ -59,6 +69,9 @@ void charge_close_deal(void)
  void charge_ldo5v_in_deal(void)
  {
      log_info("%s\n", __FUNCTION__);
@@ -432,7 +661,7 @@ index 75eb7f0..9d1d9c7 100644
  #if TCFG_HANDSHAKE_ENABLE
      handshake_app_start(2, handshake_complete);
  #else
-@@ -69,6 +85,9 @@ void charge_ldo5v_in_deal(void)
+@@ -69,6 +82,9 @@ void charge_ldo5v_in_deal(void)
  void charge_ldo5v_off_deal(void)
  {
      log_info("%s\n", __FUNCTION__);
@@ -456,5 +685,25 @@ index 5e905be..e43da89 100644
 +    memcpy(bt_cfg.edr_name, "KandleClack", sizeof("KandleClack"));
 +#endif
      log_info("bt name config:%s\n", bt_cfg.edr_name);
+ 
+ 
+diff --git a/cpu/bd19/tools/download.bat b/cpu/bd19/tools/download.bat
+index c49da45..49b80d3 100644
+--- a/cpu/bd19/tools/download.bat
++++ b/cpu/bd19/tools/download.bat
+@@ -22,6 +22,15 @@
+ 
+ 
+ 
++
++
++
++
++
++
++
++
++
+ 
  
  

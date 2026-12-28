@@ -1,4 +1,4 @@
-"""Build, package, and offline-verify Yiser-J6 CFW v1.0.
+"""Build, package, and offline-verify KandleClack (Yiser-J6 CFW) v2.2.6.
 
 Outputs inside out/:
   - yiser_j6_cfw_full.bin   : full 512 KB flash image (for inspection / backup)

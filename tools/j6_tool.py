@@ -8,9 +8,9 @@ How to put the remote in PC Config / OTA Mode:
   advertises openly for 3 minutes.
 
 Usage:
-  python tools/j6_tool.py                         # Interactive menu
-  python tools/j6_tool.py --status                # Print remote info & config
-  python tools/j6_tool.py --ota out/yiser_j6_cfw_ota.bin
+  python j6_tool.py                         # Interactive menu
+  python j6_tool.py --status                # Print remote info & config
+  python j6_tool.py --ota out/yiser_j6_cfw_ota.bin
 """
 import argparse
 import asyncio
@@ -339,7 +339,7 @@ async def interactive_menu(j6: J6Client):
             print("Saved & applied immediately!")
 
         elif choice == "3":
-            default_ota = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out", "yiser_j6_cfw_ota.bin")
+            default_ota = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "yiser_j6_cfw_ota.bin")
             p = input(f"Path to OTA .bin [{default_ota}]: ").strip() or default_ota
             if not os.path.exists(p):
                 print("File not found.")

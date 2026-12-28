@@ -37,13 +37,18 @@
 //*********************************************************************************//
 //                                 USB 配置                                        //
 //*********************************************************************************//
-#define TCFG_PC_ENABLE						DISABLE_THIS_MOUDLE //PC模块使能
+#define TCFG_PC_ENABLE						ENABLE_THIS_MOUDLE //PC模块使能 (J6 dual-mode USB HID)
 #define TCFG_UDISK_ENABLE					DISABLE_THIS_MOUDLE //U盘模块使能
 #define TCFG_HID_HOST_ENABLE                DISABLE_THIS_MOUDLE//ENABLE_THIS_MOUDLE  //游戏盒子模式
 #define TCFG_ADB_ENABLE                     DISABLE_THIS_MOUDLE//ENABLE_THIS_MOUDLE
 #define TCFG_AOA_ENABLE                     DISABLE_THIS_MOUDLE//ENABLE_THIS_MOUDLE
 
-#define TCFG_OTG_USB_DEV_EN                 (BIT(0) | BIT(1))//USB0 = BIT(0)  USB1 = BIT(1)
+#define TCFG_USB_SLAVE_USER_HID             1
+#define TCFG_USB_CUSTOM_HID_ENABLE          1
+#define TCFG_OTG_USB_DEV_EN                 0   //J6: no OTG polling (battery-first; started on LDOIN 5V)
+#include "usb_std_class_def.h"
+#undef USB_DEVICE_CLASS_CONFIG
+#define USB_DEVICE_CLASS_CONFIG             (HID_CLASS | CUSTOM_HID_CLASS)
 //*********************************************************************************//
 //                                 IIC配置                                        //
 //*********************************************************************************//
@@ -246,7 +251,7 @@
     CHARGE_mA_100		CHARGE_mA_110		CHARGE_mA_120		CHARGE_mA_140
     CHARGE_mA_160		CHARGE_mA_180		CHARGE_mA_200		CHARGE_mA_220
  */
-#define TCFG_CHARGE_MA						CHARGE_mA_20          //J6: 0.5C for the 40 mAh cell
+#define TCFG_CHARGE_MA						CHARGE_mA_50          //J6: matches stock app.bin (0x03 = 50 mA, ~0.25-0.30 W peak, tapers to 10 mA @ 4.222 V)
 
 //*********************************************************************************//
 //                                  LED 配置                                       //
