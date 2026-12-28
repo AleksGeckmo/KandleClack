@@ -1,6 +1,6 @@
 # Yiser-J6 Studio — Wireless & USB Configurator + AHK v2 Macro App
 
-Razor-sharp HiDPI desktop configurator for **KandleClack (`v2.2.6`)** on **Yiser-J6 (JieLi AC6323A)** boards. Runs a lightweight Python backend (`bleak` for BLE + native Windows `ctypes` for driver-free USB Vendor HID `0xFF02`) and opens a clean 6-tab dark-slate interface in a frameless Edge/Chromium app window.
+Razor-sharp HiDPI desktop configurator for **KandleClack (`v2.2.6`)** on **Yiser-J6 (JieLi AC6323A)** boards. Runs a lightweight Python backend (`bleak` for BLE + native Windows `ctypes` for driver-free USB Vendor HID `0xFF02` — **⚠️ USB-C hardware mod required**; stock Yiser-J6 USB-C ports are charge-only) and opens a clean 6-tab dark-slate interface in a frameless Edge/Chromium app window.
 
 ## Quick Start
 
@@ -9,7 +9,7 @@ Razor-sharp HiDPI desktop configurator for **KandleClack (`v2.2.6`)** on **Yiser
    pip install bleak
    ```
 2. Double-click **`launch_gui.bat`** (or run `python yiser_j6_gui.py`).
-3. **Connect over USB** (if you completed the optional USB-C data breakout mod — detected automatically as `usb:0`) **OR** **triple-click Power (`K5` / `PA2`, or `K6` / `PA9` on wired cases)** to enter 3-min BLE Config / OTA Mode (keeps your Kindle pairing bond untouched).
+3. **Connect over USB** (**⚠️ USB-C hardware mod required** — stock boards are charge-only over USB-C; detected automatically as `usb:0` after soldering `D+`/`D−`) **OR** **triple-click Power (`K5` / `PA2`, or `K6` / `PA9` on wired cases)** to enter 3-min BLE Config / OTA Mode (keeps your Kindle pairing bond untouched).
 4. Click **Scan**, select your board, and edit live.
 
 ## 6-Tab Interface

@@ -11,9 +11,12 @@
 
 ---
 
+> [!WARNING]
+> **USB-C hardware mod required for USB features:** Stock Yiser-J6 boards have a **charge-only** USB-C port (`D+`/`D−` are not connected to the chip). All USB HID, USB Studio (`0xFF02`), and USB OTA features require soldering the [optional USB-C data breakout mod](#optional-usb-c-data-breakout-mod). Unmodded boards use Bluetooth (BLE) only — all BLE features and wireless OTA work out of the box.
+
 ## What's New in `v2.2.6`
 
-- **Dual-Mode USB + BLE HID (`v2.1.0–v2.2.5`):** Unified battery-first firmware with automatic USB-C host detection (`2.5 s` probe window), `usb_iomode(0)` hot-plug PHY reconnect after BLE light sleep, and a driver-free **64 B Vendor HID (`0xFF02`)** channel for instant USB configuration and fast OTA updates.
+- **Dual-Mode USB + BLE HID\* (`v2.1.0–v2.2.5`) — ⚠️ REQUIRES USB-C HARDWARE MOD:** Unified battery-first firmware with automatic USB-C host detection (`2.5 s` probe window), `usb_iomode(0)` hot-plug PHY reconnect after BLE light sleep, and a driver-free **64 B Vendor HID (`0xFF02`)** channel for instant USB configuration and fast OTA updates. **\*Stock Yiser-J6 boards have a charge-only USB-C port (`D+`/`D−` are not connected to the chip). All USB HID, USB Studio, and USB OTA features require soldering the [optional USB-C data breakout mod](#optional-usb-c-data-breakout-mod) — unmodded boards use Bluetooth (BLE) only, with all BLE features and wireless OTA working out of the box.**
 - **Yiser-J6 Studio (`studio/`):** 6-tab dark-slate HiDPI Windows desktop configurator supporting both **native `ctypes` USB Vendor HID (`usb:0`)** and **`bleak` BLE**, live button/layer/combo remapping, rotary encoder config, OTA flashing, and live GPIO diagnostics.
 - **Integrated AutoHotkey v2 Host Macros (`06 Macros (AHK)`):** Pure-`ctypes` Windows Core Audio output cycling, mic mute toggle, app/URL launchers, PowerShell commands, text snippets, window controls, custom AHK v2 scripts, and 1-click board binding.
 - **Smart Instant-Key Latency (`v2.2.2–v2.2.3`):** `5 ms` scan, `~10–15 ms` debounce, instant press-down for plain keys, `0 ms` post-release wait on non-multi-click keys, toggleable `global_flags` bits 5–7, and live-tunable timing (`CFG_J6_CFW_TUNING = 50`).
@@ -82,7 +85,7 @@ pip install bleak
 *(BLE uses `bleak`; USB Vendor HID `0xFF02` uses pure Windows `ctypes` with zero extra drivers or packages.)*
 
 1. Double-click **`studio\launch_gui.bat`** (or run `python studio\yiser_j6_gui.py`).
-2. Either **plug in via USB-C** (if you did the optional data breakout mod) **or triple-click Power (`K5` / `PA2`)** to enter 3-min BLE Config / OTA Mode. Do **not** pair in Windows Bluetooth Settings for BLE config mode.
+2. Either **plug in via USB-C** (**⚠️ requires the [USB-C data hardware mod](#optional-usb-c-data-breakout-mod)** — stock ports are charge-only) **or triple-click Power (`K5` / `PA2`)** to enter 3-min BLE Config / OTA Mode. Do **not** pair in Windows Bluetooth Settings for BLE config mode.
 3. Click **Scan**, select your board, and edit live across the 6 tabs (**Buttons**, **Combos & Encoder**, **Power & Speed**, **Update & Profiles**, **Hardware & Debug**, **Macros (AHK)**).
 
 ### Headless CLI (`tools/j6_tool.py`)

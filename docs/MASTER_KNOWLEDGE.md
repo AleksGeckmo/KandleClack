@@ -134,6 +134,9 @@ See [AleksGeckmo/yiser-j6-kindle-remote](https://github.com/AleksGeckmo/yiser-j6
 
 ## 4. Dual-Mode USB + BLE HID & Config Protocol (`v2.2.6`)
 
+> [!WARNING]
+> **USB-C hardware mod required for all USB features:** Stock Yiser-J6 USB-C ports are **charge-only** (`D+`/`D−` are not connected to the chip). USB HID, USB Studio (`0xFF02`), and fast USB OTA require soldering the 4-pad USB-C data breakout mod (`docs/images/usb_c_mod_diagram.png`). Unmodded boards use Bluetooth (BLE) only.
+
 ### HID Report Descriptor (Keyboard + Consumer Control)
 - **Report ID 1 (`8 B`):** `[mod, 0, keycode, 0, 0, 0, 0, 0]` (Keyboard).
 - **Report ID 2 (`2 B`):** `[usage_lo, usage_hi]` (Consumer Control: Vol+/−, Mute, Play/Pause, Next/Prev, Brightness+/−).
